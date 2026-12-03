@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CX Fraud Operations Agent — Chat Demo</title>
+<style>
+  :root{
+    --purple:#5B5FC7;
+    --purple-dark:#464775;
+    --bg:#F5F5F7;
+    --panel:#FFFFFF;
+    --border:#E1E1E6;
+    --text:#242424;
+    --sub:#616161;
+    --green:#107C10;
+    --red:#C4314B;
+    --amber:#C97A1A;
+    --blue:#106EBE;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);}
+  .app{display:flex;height:100vh;width:100vw;overflow:hidden;}
+
+  /* far left rail */
+  .rail{width:64px;background:var(--purple-dark);display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:4px;flex-shrink:0;}
+  .rail .logo{width:30px;height:30px;border-radius:7px;background:#fff;color:var(--purple-dark);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin-bottom:14px;}
+  .rail-btn{width:56px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#D6D6EF;font-size:10.5px;cursor:pointer;border-radius:6px;position:relative;}
+  .rail-btn.active{color:#fff;background:rgba(255,255,255,0.12);}
+  .rail-btn.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;background:#fff;border-radius:2px;}
+  .rail-btn svg{width:20px;height:20px;}
+
+  /* chat list panel */
+  .listpane{width:300px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;}
+  .listpane .lp-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;}
+  .listpane .lp-head h2{font-size:19px;margin:0;font-weight:600;}
+  .lp-head .icons{display:flex;gap:10px;color:var(--sub);}
+  .lp-tabs{display:flex;gap:8px;padding:0 16px 10px;}
+  .lp-tab{font-size:12.5px;padding:5px 12px;border-radius:14px;background:#EDEDF5;color:var(--sub);cursor:default;}
+  .lp-tab.active{background:var(--purple);color:#fff;}
+  .lp-section{font-size:11.5px;color:var(--sub);font-weight:600;padding:10px 16px 4px;letter-spacing:.02em;}
+  .lp-item{display:flex;gap:10px;padding:9px 16px;cursor:default;}
+  .lp-item.selected{background:#EDEDF5;}
+  .lp-avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;}
+  .lp-item .meta{min-width:0;flex:1;}
+  .lp-item .row1{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;}
+  .lp-item .row1 time{font-weight:400;color:var(--sub);font-size:11px;}
+  .lp-item .row2{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+
+  /* main chat column */
+  .chatpane{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--panel);}
+  .chat-header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .chat-header .lp-avatar{width:36px;height:36px;}
+  .chat-header .titles h3{margin:0;font-size:15px;font-weight:600;}
+  .chat-header .titles div.sub{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;}
+  .chat-header .spacer{flex:1;}
+  .chat-header .icon-btn{color:var(--sub);padding:6px;cursor:default;}
+  .chat-header .icon-btn svg{width:18px;height:18px;}
+
+  .thread{flex:1;overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:14px;}
+  .daydivider{text-align:center;color:var(--sub);font-size:12px;margin:6px 0;}
+  .daydivider span{background:var(--bg);padding:2px 10px;border-radius:10px;}
+
+  .msg-row{display:flex;gap:10px;max-width:78%;}
+  .msg-row.user{align-self:flex-end;flex-direction:row-reverse;}
+  .msg-row.bot{align-self:flex-start;}
+  .msg-row .avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11.5px;font-weight:700;margin-top:2px;}
+  .msg-col{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .msg-head{font-size:12px;color:var(--sub);display:flex;gap:8px;}
+  .msg-row.user .msg-head{justify-content:flex-end;}
+  .bubble{border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.5;}
+  .msg-row.user .bubble{background:var(--purple);color:#fff;border-top-right-radius:3px;}
+  .msg-row.bot .bubble{background:#F3F2F1;color:var(--text);border-top-left-radius:3px;}
+  .bubble p{margin:0 0 6px;}
+  .bubble p:last-child{margin-bottom:0;}
+
+  .card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13.5px;max-width:540px;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+  .card h4{margin:0 0 8px;font-size:14.5px;}
+  .card h4.ok{color:var(--green);}
+  .card h4.warn{color:var(--amber);}
+  .card ul,.card ol{margin:6px 0 0;padding-left:20px;}
+  .card li{margin-bottom:5px;}
+  .card hr{border:none;border-top:1px solid var(--border);margin:10px 0;}
+  .card table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px;}
+  .card th{color:var(--sub);text-align:left;font-weight:600;padding:3px 6px 3px 0;border-bottom:1px solid var(--border);}
+  .card td{padding:4px 6px 4px 0;border-bottom:1px solid #F0F0F3;vertical-align:top;}
+  .kv{display:flex;gap:6px;margin-bottom:4px;}
+  .kv b{flex-shrink:0;}
+  .tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:9px;margin-left:5px;vertical-align:1px;}
+  .tag.M{background:#E3F3E3;color:var(--green);}
+  .tag.A{background:#FDEFD9;color:var(--amber);}
+  .tag.R{background:#E3EEF9;color:var(--blue);}
+  .tag.P{background:#FBE4E8;color:var(--red);}
+  .tag.O{background:#F0F0F0;color:var(--sub);}
+  .tag.D{background:#EDEDF5;color:var(--purple-dark);}
+  .note{font-size:11.5px;color:var(--sub);margin-top:8px;font-style:italic;}
+
+  /* action offer at the end of an answer */
+  .action{margin-top:12px;padding:10px 12px;border-radius:8px;background:#F4F4FB;border:1px solid #E2E2F2;}
+  .action .q{font-size:13.5px;font-weight:600;color:var(--purple-dark);margin-bottom:8px;display:flex;gap:7px;align-items:flex-start;}
+  .action .q svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;}
+  .action .btns{display:flex;gap:8px;}
+  .abtn{font-size:12.5px;padding:6px 14px;border-radius:6px;border:1px solid var(--purple);cursor:pointer;background:#fff;color:var(--purple);font-family:inherit;}
+  .abtn.primary{background:var(--purple);color:#fff;}
+  .abtn:disabled{opacity:.45;cursor:default;}
+  .action.done .q{color:var(--sub);}
+  .run-steps{margin:6px 0 0;padding:0;list-style:none;}
+  .run-steps li{display:flex;gap:7px;margin-bottom:5px;}
+  .run-steps li::before{content:"\2713";color:var(--green);font-weight:700;}
+
+  .typing{display:flex;gap:4px;padding:6px 2px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:#A6A6A6;animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.25;}40%{opacity:1;}}
+
+  .composer{border-top:1px solid var(--border);padding:12px 20px 16px;flex-shrink:0;}
+  .composer-hint{font-size:11.5px;color:var(--sub);margin:0 2px 6px;display:none;}
+  .composer-hint.show{display:block;}
+  .composer-box{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:9px 12px;background:#fff;}
+  .composer-box.ready{border-color:var(--purple);box-shadow:0 0 0 2px rgba(91,95,199,.12);}
+  .composer-box input{flex:1;border:none;outline:none;font-size:14px;font-family:inherit;}
+  .composer-box .send{color:var(--purple);cursor:pointer;display:flex;align-items:center;}
+  .composer-box .send svg{width:20px;height:20px;}
+  .composer-foot{font-size:11px;color:var(--sub);text-align:center;margin-top:7px;}
+
+  ::-webkit-scrollbar{width:9px;}
+  ::-webkit-scrollbar-thumb{background:#D3D3D3;border-radius:5px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- far-left rail (decorative) -->
+  <div class="rail">
+    <div class="logo">C</div>
+    <div class="rail-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Activity</div>
+    <div class="rail-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.4 8.4 0 0 1-1.1 4.2L21 20l-4.4-1.2a8.5 8.5 0 1 1 4.4-7.3Z"/></svg>Chat</div>
+    <div class="rail-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M10 20c0-3 3-5 6-5s6 2 6 5"/></svg>Teams</div>
+    <div class="rail-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Calendar</div>
+    <div class="rail-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h4l2 5-2.5 1.5a11 11 0 0 0 5 5L14 14l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 4 7a2 2 0 0 1 0-2Z"/></svg>Calls</div>
+    <div class="rail-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12l4 4v12H4Z"/><path d="M16 4v4h4"/></svg>Files</div>
+  </div>
+
+  <!-- chat list -->
+  <div class="listpane">
+    <div class="lp-head"><h2>Chat</h2>
+      <div class="icons">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1.5-4.5A8 8 0 1 1 9 18Z"/></svg>
+      </div>
+    </div>
+    <div class="lp-tabs"><div class="lp-tab active">All</div><div class="lp-tab">Unread</div><div class="lp-tab">Meetings</div></div>
+    <div class="lp-section">PINNED</div>
+    <div class="lp-item selected">
+      <div class="lp-avatar" style="background:#5B5FC7;">CX</div>
+      <div class="meta"><div class="row1"><span>CX Fraud Operations Agent</span><time id="pinnedTime">just now</time></div>
+      <div class="row2" id="pinnedPreview">Hi — ask me where the fraud customer journey breaks</div></div>
+    </div>
+    <div class="lp-section">RECENT</div>
+    <div class="lp-item">
+      <div class="lp-avatar" style="background:#C4314B;">FD</div>
+      <div class="meta"><div class="row1"><span>Fraud &amp; Disputes Ops</span><time>09:42</time></div>
+      <div class="row2">Two open claims are close to the provisional-credit clock…</div></div>
+    </div>
+    <div class="lp-item">
+      <div class="lp-avatar" style="background:#C97A1A;">CC</div>
+      <div class="meta"><div class="row1"><span>Contact Centre Leads</span><time>Yesterday</time></div>
+      <div class="row2">Bot status flow review moved to Thursday</div></div>
+    </div>
+    <div class="lp-item">
+      <div class="lp-avatar" style="background:#107C10;">CO</div>
+      <div class="meta"><div class="row1"><span>COO Office</span><time>Mon</time></div>
+      <div class="row2">Cost-to-serve pack for the quarterly review</div></div>
+    </div>
+    <div class="lp-item">
+      <div class="lp-avatar" style="background:#106EBE;">AI</div>
+      <div class="meta"><div class="row1"><span>AI &amp; Transformation</span><time>Mon</time></div>
+      <div class="row2">Agent claimed-vs-verified review is ready</div></div>
+    </div>
+  </div>
+
+  <!-- chat window -->
+  <div class="chatpane">
+    <div class="chat-header">
+      <div class="lp-avatar" style="background:#5B5FC7;">CX</div>
+      <div class="titles">
+        <h3>CX Fraud Operations Agent</h3>
+        <div class="sub"><span class="dot"></span>Available &middot; Celonis Process Intelligence &middot; Banking | Customer Service</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 7l-7 5 7 5V7Z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h4l2 5-2.5 1.5a11 11 0 0 0 5 5L14 14l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 4 7a2 2 0 0 1 0-2Z"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></div>
+    </div>
+
+    <div class="thread" id="thread">
+      <div class="daydivider"><span>Today</span></div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-hint" id="composerHint">Suggested next question — press Enter to ask it, or type your own</div>
+      <div class="composer-box" id="composerBox">
+        <input type="text" id="msgInput" placeholder="Ask about where the journey breaks, cost to serve, Reg E clocks, false containment, the AI agent…" autocomplete="off">
+        <div class="send" id="sendBtn" title="Send">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        </div>
+      </div>
+      <div class="composer-foot">Demonstration dataset &middot; illustrative US retail bank (fictional) &middot; draft branch, not deployed &middot; tags: M = measured, A = assumption, R = rule-based, P = pending &middot; actions are simulated (no agent or Action Flow is built in the package yet)</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Values: every figure is a live value from the Banking | Customer Service package (branch CX-Operations-V2).
+   V.asOf says when and how they were read. Change a number here, never inside the answer text. ---------- */
+const V = {
+  asOf: "data cut-off 2026-11-22; read live from branch CX-Operations-V2 on 2026-12-03",
+  success: "56.68%", successN: "759 of 1,339", claimed: "79.46%", claimedN: "1,064 of 1,339", gap: "22.78",
+  botFC: "51.52%", botFCn: "51 of 99", callFC: "28.68%", callFCn: "39 of 136",
+  leak: "91.58%", leakN: "174 of 190",
+  misroute: "33.11%", misrouteN: "149 of 450", transfers: "0.39", transfersN: "86 events across 220 claims",
+  ttaFraud: "176", ttaFraudN: "277", ttaOther: "180", ttaOtherN: "338",
+  // cost to serve and first notice to claim: built in the model, but the live query failed (result too large) on 2026-12-03, so no value here
+  workItems: "1.95", workItemsN: "429 items across 220 claims", postMin: "8.47", postMinN: "1,864 recorded minutes",
+  rework: "8.64%", reworkN: "19 of 220", owner: "100%", ownerN: "220 of 220",
+  switches: "4.73", pastes: "4", boCost: "$40.57",
+  failDemand: "32.49%", failDemandN: "435 of 1,339", failTop: "no status or communication", failTopN: "324 of 435",
+  fail2: "Unclear information", fail2N: "70", fail3: "Upstream defect", fail3N: "33", fail4: "Agent claimed resolved, customer came back", fail4N: "8",
+  statusOpen: "56.52%", statusOpenN: "26 of 46",
+  resolved: "93.54%", resolvedN: "478 of 511", contactsPerNeed: "1.89", contactsPerNeedN: "903 contacts for 478 verified needs", resMedian: "7.0", resP90: "36.8",
+  pcOnTime: "91.94%", pcOnTimeN: "171 of 186", pcDays: "4", atRisk: "2", reversal: "3.85%", reversalN: "8 of 208",
+  reopen: "7.06%", reopenN: "12 of 170",
+  selfService: "30.45%", selfServiceN: "67 of 220", selfServiceHuman: "7", stp: "27.27%", stpN: "30 of 110 low-risk claims",
+  falsePos: "22.65%", falsePosN: "82 of 362", escDelay: "3.07", escClaims: "81",
+  aiRuns: "5,439", aiVerified: "72.57%", aiVerifiedN: "1,635 of 2,253 matured runs", aiGap: "28.50%", aiGapN: "598 of 2,098",
+  aiHuman: "24.89%", aiHumanN: "1,354 of 5,439", aiSop: "57.75%", aiSopN: "3,141 of 5,439", aiCost: "$1.17",
+  requests: "5,540", cohort: "692", claims: "220", objects: "16", events: "141", metrics: "41", kms: "2",
+  treated: "540", holdout: "60"
+};
+const TAGS = {
+  M: '<span class="tag M">MEASURED</span>',
+  A: '<span class="tag A">ASSUMPTION</span>',
+  R: '<span class="tag R">RULE-BASED</span>',
+  P: '<span class="tag P">PENDING</span>',
+  O: '<span class="tag O">OUT OF SCOPE</span>',
+  D: '<span class="tag D">SIMULATED &middot; NOT YET BUILT</span>'
+};
+// The result of an action: what it would do. The package has no Agent, Action or Action Flow assets yet, so every result is a simulation.
+const ran = (title, steps, approval) => `<div class="card"><h4 class="ok">&#10003; ${title} ${TAGS.D}</h4>
+  <ul class="run-steps">${steps.map(s => `<li>${s}</li>`).join("")}</ul>
+  <div class="note">${approval ? "Consequential step: it would wait for human approval before anything reaches a customer. " : ""}Simulated: this agent or action is not built in the package yet, so nothing ran and nothing changed. Once built in Celonis, every run is logged with its trigger and outcome, so its effect can be measured on the verified outcome.</div></div>`;
+
+/* Each entry: keywords, the answer, the next question pre-filled in the box, and an optional action offer. */
+const KB = [
+{
+  id:'opportunity', kw:['biggest','opportunit','where is cx breaking','where does it break','where should we focus','where is it breaking','where it broke','what is going wrong'],
+  next:"Why do our dashboards look green while customers are stuck?",
+  html:()=>`<div class="card"><h4>Where the fraud customer journey breaks ${TAGS.M}</h4>
+  <p>The four biggest breaks on the demonstration dataset:</p>
+  <ul>
+    <li><b>Channels report success that the customer doesn't see</b> &mdash; ${V.claimed} of interactions are claimed successful by the channel, only ${V.success} are verified as worked: a <b>${V.gap}-point</b> gap</li>
+    <li><b>Bots close conversations that come back</b> &mdash; ${V.botFC} of contained bot conversations (${V.botFCn}) are followed by another contact on the same need; calls ${V.callFC} (${V.callFCn})</li>
+    <li><b>Failed digital sessions turn into assisted contacts</b> &mdash; ${V.leak} (${V.leakN} failed sessions)</li>
+    <li><b>Customers chase status</b> &mdash; ${V.failDemand} of contacts are failure demand, mostly ${V.failTop} (${V.failTopN})</li>
+  </ul>
+  <div class="note">The figures overlap (one stuck customer can appear in several rows) &mdash; do not add them together.</div></div>`,
+  action:{ask:"Should I set up the Proactive Status Agent, so customers with an open claim hear from us before they chase?",
+    yes:()=>ran("Proactive Status Agent — what it would do", ["Watching open fraud claims for a status change or 48 hours without an update", "Sends the update in each customer's revealed channel, with consent checked first", "Measures the effect on status contacts against the holdout group"], false)}
+},
+{
+  id:'signalgap', kw:['signal','claimed success','channel-claimed','channel claimed','green','dashboards say','outcome gap','reported success','stuck'],
+  next:"How much false containment do we have?",
+  html:()=>`<div class="card"><h4>Signal versus outcome ${TAGS.M}</h4>
+  <div class="kv"><b>Channel-claimed success:</b> ${V.claimed} (${V.claimedN})</div>
+  <div class="kv"><b>Verified interaction success:</b> ${V.success} (${V.successN} channel interactions)</div>
+  <div class="kv"><b>Gap:</b> ${V.gap} percentage points</div>
+  <p>Every channel's own dashboard looks healthy, yet one in five of its "successes" did not fix the customer's need. The verified figure applies one success rule across call, digital, bot and live chat.</p>
+  <div class="note">Measured on the "Demo journeys" cohort of linked interactions; digital uses the documented signal "lock reason or claim status shown", not just "session ended".</div></div>`,
+  action:{ask:"Should I put verified success next to each channel's own success KPI on the Executive Control Tower?",
+    yes:()=>ran("Verified-success tiles proposed", ["One success rule applied to call, digital, bot and live chat", "Each channel shows its claimed and its verified rate side by side", "Change request sent to the Control Tower owner"], false)}
+},
+{
+  id:'containment', kw:['false containment','false-containment','contained','bot','containment','chatbot'],
+  next:"How much digital leakage do we have?",
+  html:()=>`<div class="card"><h4>False containment ${TAGS.M}</h4>
+  <table>
+    <tr><th>Channel</th><th>Contained, then came back</th><th>Rate</th></tr>
+    <tr><td>Bot conversation</td><td>${V.botFCn}</td><td><b>${V.botFC}</b></td></tr>
+    <tr><td>Call (IVR)</td><td>${V.callFCn}</td><td><b>${V.callFC}</b></td></tr>
+  </table>
+  <p>"Came back" = a later contact from the same customer about the same need. Half of what the bot reports as contained is not.</p></div>`,
+  action:{ask:"Should I set up the Bot Handover Agent: fraud needs go to a live agent, with the transcript, after two failed bot turns?",
+    yes:()=>ran("Bot Handover Agent — what it would do", ["Fraud and card-lock intents hand over after two failed turns or a request for a person", "The transcript and what was already tried pass to the agent", "Tracks bot false containment week by week"], false)}
+},
+{
+  id:'leakage', kw:['digital','leakage','app','online','self-service fail','digital-to-assisted'],
+  next:"Why do customers call us?",
+  html:()=>`<div class="card"><h4>Digital-to-assisted leakage ${TAGS.M}</h4>
+  <p><b>${V.leak}</b> of failed digital sessions (${V.leakN}) are followed by an assisted contact (call or live chat) on the same need.</p>
+  <p>When the app fails, almost every customer moves to a more expensive channel &mdash; the fix is in the failing flow, not in the contact centre.</p></div>`,
+  action:{ask:"Should I send a 'continue with an agent' message, with the session context, when an app flow fails?",
+    yes:()=>ran("Digital recovery message — what it would do", ["Triggered by a failed step in a fraud or card flow", "Offers a callback or live chat that already knows what was tried", "Only authorised context is passed; no investigation detail"], false)}
+},
+{
+  id:'ivr', kw:['misroute','menu','ivr','routing','wrong team','transfer'],
+  next:"How long do fraud callers wait for an agent?",
+  html:()=>`<div class="card"><h4>IVR routing ${TAGS.M}</h4>
+  <div class="kv"><b>First-menu misroute rate:</b> ${V.misroute} (${V.misrouteN} calls)</div>
+  <div class="kv"><b>Transfer events per fraud claim:</b> ${V.transfers} (${V.transfersN})</div>
+  <div class="note">A misroute = the caller's first menu choice does not match where the call ends up. Transfers count recorded transfer events, not necessarily distinct handoffs.</div></div>`,
+  action:{ask:"Should I open a menu-fix task for the IVR team on the first-menu choices that misroute most?",
+    yes:()=>ran("IVR menu-fix task opened", ["Misroutes grouped by first menu choice and final destination", "Top choices sent to the IVR design team as a configuration change", "Misroute rate re-measured two weeks after the change"], false)}
+},
+{
+  id:'tta', kw:['time to agent','wait','how long to reach','speed of answer','queue','fast lane'],
+  next:"Are we escalating on time?",
+  html:()=>`<div class="card"><h4>Time to agent ${TAGS.M}</h4>
+  <div class="kv"><b>Fraud callers:</b> ${V.ttaFraud} seconds median (${V.ttaFraudN} calls reached an agent)</div>
+  <div class="kv"><b>Other callers:</b> ${V.ttaOther} seconds median (${V.ttaOtherN} calls)</div>
+  <p>Fraud callers, the most anxious customers, wait as long as everyone else: there is no priority route for an open alert or claim today.</p>
+  <div class="note">Measured to the recorded 'Agent connected' event.</div></div>`,
+  action:{ask:"Should I set up the fraud fast lane: callers with an open alert or claim skip the menu?",
+    yes:()=>ran("Fraud fast lane — what it would do", ["Recognises callers with an open fraud alert or claim at IVR entry", "Routes them straight to the fraud team, with an opt-out", "Watches the fraud queue wait as the side effect"], false)}
+},
+{
+  id:'cost', kw:['cost to serve','cost per','how much does it cost','cost of','expensive','price per'],
+  next:"How much back-office manual work is there?",
+  html:()=>`<div class="card"><h4 class="warn">Cost to serve per verified resolution ${TAGS.P}</h4>
+  <p>The metric is built in the model (front office + back office per verified resolution), but its live value could not be read for this demo: the query returned more than one page of results. I won't quote a number I can't re-confirm.</p>
+  <p>What is measured: the back office carries <b>${V.workItems}</b> manual work items and <b>${V.postMin}</b> recorded credit-posting minutes per fraud claim &mdash; ask me about back-office effort.</p>
+  <div class="note">Fix before the demo: read the saved cost metric in a narrower query (by cost category or by month).</div></div>`
+},
+{
+  id:'backoffice', kw:['back office','back-office','manual','task mining','work item','rework','re-key','switch','posting','swivel'],
+  next:"How fast do we open a claim after first notice?",
+  html:()=>`<div class="card"><h4>Back-office effort per fraud claim</h4>
+  <table>
+    <tr><th>Measure</th><th>Value</th><th></th></tr>
+    <tr><td>Manual work items per claim</td><td>${V.workItems} (${V.workItemsN})</td><td>${TAGS.M}</td></tr>
+    <tr><td>Recorded credit-posting minutes per claim</td><td>${V.postMin} (${V.postMinN})</td><td>${TAGS.M}</td></tr>
+    <tr><td>Claim rework rate</td><td>${V.rework} (${V.reworkN})</td><td>${TAGS.M}</td></tr>
+    <tr><td>Named claim owner (today)</td><td>${V.owner} (${V.ownerN})</td><td>${TAGS.M}</td></tr>
+    <tr><td>System switches per claim</td><td>${V.switches}</td><td>${TAGS.A}</td></tr>
+    <tr><td>Pastes / re-keys per credit posting</td><td>${V.pastes}</td><td>${TAGS.A}</td></tr>
+    <tr><td>Back-office cost per claim</td><td>${V.boCost}</td><td>${TAGS.A}</td></tr>
+  </table>
+  <div class="note">Switches (five per credited claim) and re-keys (three pastes plus one re-key per posting) are the SME's illustrative task-mining figures applied to the real claim counts; the cost uses an illustrative $45/hour loaded rate. Rework counts flagged events only; the named owner is today's record, not the owner at opening.</div></div>`,
+  action:{ask:"Should I set up the Credit Posting Assistant to pre-fill postings and remove the re-keying?",
+    yes:()=>ran("Credit Posting Assistant — what it would do", ["Pre-fills the credit posting from the claim and the disputed transaction", "The analyst reviews and approves; no system switch to copy values", "Measures minutes and re-keys per posting with Task Mining"], true)}
+},
+{
+  id:'failuredemand', kw:['failure demand','failure-demand','status','chase','where is my','why do customers call','avoidable'],
+  next:"What is our cost to serve per resolution?",
+  html:()=>`<div class="card"><h4>Failure demand and status chasing ${TAGS.M}</h4>
+  <div class="kv"><b>Failure-demand share:</b> ${V.failDemand} of contacts (${V.failDemandN})</div>
+  <table>
+    <tr><th>Why the customer had to get in touch</th><th>Contacts</th></tr>
+    <tr><td>No status or communication</td><td><b>${V.failTopN.split(" ")[0]}</b></td></tr>
+    <tr><td>${V.fail2}</td><td>${V.fail2N}</td></tr>
+    <tr><td>${V.fail3}</td><td>${V.fail3N}</td></tr>
+    <tr><td>${V.fail4}</td><td>${V.fail4N}</td></tr>
+  </table>
+  <div class="kv"><b>Status contacts on currently open claims:</b> ${V.statusOpen} (${V.statusOpenN} contacts, across call, digital, bot and live chat)</div>
+  <p>One in three contacts exists only because the bank didn't tell the customer something. On open claims, more than half the contacts are "where is my claim?".</p>
+  <div class="note">"Open" means open at the data cut-off. The open-claims figure is on a small base &mdash; quote it as "more than half", not as a precise rate.</div></div>`,
+  action:{ask:"Should I set up the Proactive Status Agent to update customers on open claims before they chase?",
+    yes:()=>ran("Proactive Status Agent — what it would do", ["Watching open fraud claims for a status change or 48 hours without an update", "Sends the update in each customer's revealed channel, with consent checked first", "Measures the effect on status contacts against the holdout group"], false)}
+},
+{
+  id:'resolution', kw:['resolution rate','resolved','how many contacts','contacts per','days to resolve','how long to resolve','first notice to resolution','verified resolution'],
+  next:"Why do customers call us?",
+  html:()=>`<div class="card"><h4>Resolution ${TAGS.M}</h4>
+  <div class="kv"><b>Request resolution rate (verified):</b> ${V.resolved} (${V.resolvedN} matured requests)</div>
+  <div class="kv"><b>Contacts per verified need:</b> ${V.contactsPerNeed} (${V.contactsPerNeedN})</div>
+  <div class="kv"><b>First notice to verified resolution:</b> ${V.resMedian} days median, ${V.resP90} days P90</div>
+  <p>Most needs get fixed &mdash; but the slowest tenth take over a month, and the average customer has to get in touch almost twice.</p>
+  <div class="note">Matured requests in the Demo journeys cohort; elapsed days are calendar days.</div></div>`,
+  action:{ask:"Should I flag requests already past the P90 resolution time to their case owner?",
+    yes:()=>ran("Slow requests flagged", ["Open requests older than the P90 resolution time selected", "Each sent to its named case owner with the contact history", "Re-checked daily until verified resolved"], false)}
+},
+{
+  id:'claimlag', kw:['first notice','claim lag','open a claim','how fast do we open','notice to claim'],
+  next:"Are we on time for Reg E provisional credit?",
+  html:()=>`<div class="card"><h4 class="warn">First notice to claim opened ${TAGS.P}</h4>
+  <p>The median and P90 metrics are built in the model, but their live values could not be read for this demo (the query returned more than one page). A narrower query works, but it uses a different first-notice field, so I won't show it as this KPI.</p>
+  <p>What is measured: fraud callers wait <b>${V.ttaFraud} seconds</b> for an agent, and <b>${V.selfService}</b> of claims open with no agent at all.</p></div>`,
+  action:{ask:"Should I open the claim automatically from the customer's 'Not me' reply to a fraud alert?",
+    yes:()=>ran("'Not me' claim opening — what it would do", ["A one-tap 'Not me' reply to a clear alert opens the claim and starts the Reg E clock", "The customer gets the claim reference in the same thread", "No call needed to report the fraud"], false)}
+},
+{
+  id:'rege', kw:['reg e','provisional credit','compliance','regulation e','credit on time','at risk','clock'],
+  next:"What is our claim re-open rate?",
+  html:()=>`<div class="card"><h4>Reg E provisional credit ${TAGS.M}</h4>
+  <div class="kv"><b>Provisional credit on time:</b> ${V.pcOnTime} (${V.pcOnTimeN} claims due)</div>
+  <div class="kv"><b>Median time to provisional credit:</b> ${V.pcDays} business days</div>
+  <div class="kv"><b>Open claims at risk on the credit clock:</b> ${V.atRisk} (at the 22 Nov data cut-off)</div>
+  <div class="kv"><b>Credit reversal rate:</b> ${V.reversal} (${V.reversalN} claims)</div>
+  <div class="note">Business days count weekdays only; holidays are not applied yet. Investigation-completed-on-time and notices-sent-on-time are not measured yet.</div></div>`,
+  action:{ask:`Should I prioritise the ${V.atRisk} at-risk claims for provisional credit?`,
+    yes:()=>ran(`${V.atRisk} at-risk claims — what prioritising would do`, ["Moved to the top of the fraud operations queue with their Reg E due date", "Provisional credit prepared for each one", "Credit posting waits for the analyst's approval"], true)}
+},
+{
+  id:'reopen', kw:['re-open','reopen','reopened','reversal','reversed','credit reversal','reversal rate'],
+  next:"How many claims open without an agent?",
+  html:()=>`<div class="card"><h4>Re-opened claims and reversals ${TAGS.M}</h4>
+  <div class="kv"><b>Fraud-claim re-open rate:</b> ${V.reopen} (${V.reopenN} closed claims)</div>
+  <div class="kv"><b>Provisional credit reversal rate:</b> ${V.reversal} (${V.reversalN} claims)</div>
+  <div class="note">A re-open is a recorded re-open within 60 days of a close, divided by claims with a close event.</div></div>`,
+  action:{ask:"Should I route every re-opened claim back to its original owner with the full history?",
+    yes:()=>ran("Re-opened claims routed to their owners", ["Re-opened claims go to the analyst who closed them", "The history (contacts, notices, credit) is attached", "Re-open rate tracked by closing reason"], false)}
+},
+{
+  id:'selfservice', kw:['self-service claim','self service claim','not me','straight-through','straight through','without an agent','automatic','auto-detected'],
+  next:"How is the AI agent performing?",
+  html:()=>`<div class="card"><h4>Claims opened without an agent ${TAGS.M}</h4>
+  <div class="kv"><b>Self-service claim rate:</b> ${V.selfService} (${V.selfServiceN} claims opened from the "Not me" reply or the app, with no call or live-chat agent before opening)</div>
+  <div class="kv"><b>Straight-through claim rate:</b> ${V.stp} (${V.stpN} credited and closed with no manual work)</div>
+  <div class="note">This measures self-service opening only: ${V.selfServiceHuman} of these claims later needed a human call, so it is not agent-free resolution. The two groups can overlap and use different bases (all claims vs low-risk claims) &mdash; don't add them.</div></div>`,
+  action:{ask:"Should I add the one-tap 'Not me' reply to every clear fraud alert?",
+    yes:()=>ran("'Not me' reply added to fraud alerts", ["Every clear alert says what happened, why, and what to do next", "A one-tap 'Not me' reply opens the claim", "Self-service claim rate measured against the holdout group"], false)}
+},
+{
+  id:'falsepositive', kw:['false positive','false-positive','alert accuracy','wrong alert','fraud alert'],
+  next:"Are we on time for Reg E provisional credit?",
+  html:()=>`<div class="card"><h4>Fraud-alert false-positive rate ${TAGS.M}</h4>
+  <p><b>${V.falsePos}</b> of fraud alerts (${V.falsePosN}) were answered "It was me" &mdash; the customer's own genuine transaction.</p>
+  <p>Each false alert can block a card and trigger contacts. Contacts per 1,000 alerts is not measured yet.</p></div>`,
+  action:{ask:"Should I send a clear explanation and a one-tap unlock after every fraud lock?",
+    yes:()=>ran("Lock explanation — what it would do", ["Sent after every fraud lock or decline", "Says which transaction triggered it and offers 'This was me' to unlock", "Contacts after a lock tracked by alert template"], false)}
+},
+{
+  id:'escalation', kw:['escalat','matrix','late escalation','supervisor'],
+  next:"What is our request resolution rate?",
+  html:()=>`<div class="card"><h4>Escalation delay versus the matrix</h4>
+  <p>Across the ${V.escClaims} escalated claims, escalation happens <b>${V.escDelay} contacts</b> later on average than the matrix requires ${TAGS.M}.</p>
+  <div class="note">The matrix target (escalate at the second contact on the same unresolved need) is an assumed rule ${TAGS.A} pending SME confirmation.</div></div>`,
+  action:{ask:"Should I auto-escalate at the second contact when the need requires authority (fraud, disputes, fees)?",
+    yes:()=>ran("Auto-escalation at contact 2 — what it would do", ["Second contact on the same unresolved need with authority required triggers escalation", "Escalation carries a summary so the customer doesn't repeat themselves", "Escalation delay versus the matrix tracked weekly"], false)}
+},
+{
+  id:'agent', kw:['agent performing','ai agent','agent performance','how is the agent','verified ai','claimed versus','claimed vs','human intervention','sop','agent mining','agent run'],
+  next:"What isn't measured yet?",
+  html:()=>`<div class="card"><h4>AI agent &mdash; claimed versus verified ${TAGS.M}</h4>
+  <div class="kv"><b>Runs:</b> ${V.aiRuns}</div>
+  <div class="kv"><b>Verified resolution rate:</b> ${V.aiVerified} (${V.aiVerifiedN})</div>
+  <div class="kv"><b>Claimed resolved but not verified:</b> ${V.aiGap} (${V.aiGapN})</div>
+  <div class="kv"><b>Human intervention rate:</b> ${V.aiHuman} (${V.aiHumanN})</div>
+  <div class="kv"><b>SOP-step completion:</b> ${V.aiSop} (${V.aiSopN})</div>
+  <div class="kv"><b>Cost per verified resolution:</b> ${V.aiCost} per run</div>
+  <p>The agent says it resolved more than it really did: judge it on the verified outcome, never on its own claim.</p>
+  <div class="note">Modelled AI-agent runs in the data; the two rates use different sets of matured runs. SOP completion is a recorded run signal, not a policy audit.</div></div>`,
+  action:{ask:"Should I send every AI-agent run without a verified outcome to a human reviewer?",
+    yes:()=>ran("Agent outcome review — what it would do", ["Runs the agent marks resolved but with no verified outcome are queued for review", "Reviewers see the SOP steps the agent skipped", "Verified resolution and the claimed-versus-verified gap tracked per week"], false)}
+},
+{
+  id:'pending', kw:['pending','not built','not measured','measured yet','isn\'t measured','per 1,000','1,000 fraud alerts','contacts per 1,000','missing','deferred','gap in the data','what can\'t','what cannot','first-notice rate','unrecorded','notices sent','investigation completed','letters','card lock','card-lock','best path','best-in-class','inferred'],
+  next:"What should I fix first?",
+  html:()=>`<div class="card"><h4 class="warn">Not measured yet ${TAGS.P}</h4>
+  <p>These are on the KPI register but deliberately not shown as numbers until the data or a rule exists:</p>
+  <table>
+    <tr><th>KPI</th><th>What is missing</th></tr>
+    <tr><td>Contacts per 1,000 fraud alerts</td><td>A rule for which alert owns a contact when several arrive close together</td></tr>
+    <tr><td>Unrecorded first-notice rate</td><td>A recorded-notice time separate from the acknowledgement letter</td></tr>
+    <tr><td>Investigation completed on time</td><td>Which milestone counts as "completed" (the 45 / 90-day classification now exists)</td></tr>
+    <tr><td>Regulatory notices sent on time</td><td>A due-date rule per letter type, and a reversal-notice-sent event</td></tr>
+    <tr><td>Card-lock duration</td><td>A lock-to-usable-card episode object (unlock or replacement)</td></tr>
+    <tr><td>Change effect versus holdout</td><td>Which outcome and comparison to use (exposure data exists)</td></tr>
+    <tr><td>Best-in-class path by need</td><td>A path view in Process Explorer, not a single number</td></tr>
+    <tr><td>Inferred-link share</td><td>No inferred links in this model (every link is deterministic)</td></tr>
+  </table>
+  <div class="note">Showing a gap honestly beats showing a number nobody can reconcile.</div></div>`,
+  action:{ask:"Should I send these 8 open questions to the SME for a decision?",
+    yes:()=>ran("Questions sent to the SME", ["One question per KPI with the evidence found so far", "Each answer unlocks one tile on the Executive Control Tower", "Tiles stay 'Pending' until then"], false)}
+},
+{
+  id:'holdout', kw:['last change','change work','change effect','holdout','hold-out','did the change work','release','go-live','a/b','test group'],
+  next:"What isn't measured yet?",
+  html:()=>`<div class="card"><h4 class="warn">Change effect versus holdout ${TAGS.P}</h4>
+  <p>The treated and holdout groups exist (${V.treated} treated / ${V.holdout} holdout customers) and change-exposure data is in the model, but the outcome and comparison to report are not agreed yet, so no effect is quoted.</p>
+  <div class="note">Once agreed, this becomes the "did our change actually work?" tile in the COO section.</div></div>`,
+  action:{ask:"Should I prepare the treated-versus-holdout comparison, ready for when the outcome is agreed?",
+    yes:()=>ran("Comparison prepared", [`${V.treated} treated and ${V.holdout} holdout customers kept apart`, "Before and after windows aligned to each change's exposure", "The effect stays unpublished until the SME agrees the outcome"], false)}
+},
+{
+  id:'nps', kw:['nps','net promoter','csat','satisfaction','survey'],
+  next:"Where is CX breaking?",
+  html:()=>`<div class="card"><h4>Customer satisfaction ${TAGS.O}</h4>
+  <p>NPS and survey scores were removed from this demo's KPI register; it measures what customers do (contacts, repeats, verified resolution) rather than what they say.</p></div>`
+},
+{
+  id:'offers', kw:['offer','cross-sell','cross sell','upsell','up-sell','next best'],
+  next:"Where is CX breaking?",
+  html:()=>`<div class="card"><h4>Offers and cross-sell ${TAGS.O}</h4>
+  <p>The Offer object was marked optional by the SME and no kept KPI needs it, so offers and next-best-offer suppression are not part of this build.</p></div>`
+},
+{
+  id:'data', kw:['data','what is in the model','model contain','this model','objects','how many requests','how many claims','sample','systems','source system','where does the data come'],
+  next:"Where is CX breaking?",
+  html:()=>`<div class="card"><h4>What this model contains ${TAGS.M}</h4>
+  <div class="kv"><b>Customer requests:</b> ${V.requests} (${V.cohort} in the "Demo journeys" cohort)</div>
+  <div class="kv"><b>Fraud claims:</b> ${V.claims}</div>
+  <div class="kv"><b>AI agent runs:</b> ${V.aiRuns}</div>
+  <div class="kv"><b>Model:</b> ${V.objects} object types, ${V.events} event sources, ${V.metrics} saved metrics, ${V.kms} knowledge models</div>
+  <p>Sources (12): contact-centre and IVR platform, live chat, digital banking, core banking, card processing, fraud detection, card-network dispute portals, CRM and case management, Celonis Task Mining, the AI agent platform, and two data platforms.</p>
+  <div class="note">Demonstration dataset for an illustrative, fictional US retail bank; data cut-off 22 Nov 2026. No executable agents or Action Flows are built yet.</div></div>`
+},
+{
+  id:'processexplorer', kw:['process explorer','event log','logs','variant','process map'],
+  next:"What isn't measured yet?",
+  html:()=>`<div class="card"><h4>Process Explorer</h4>
+  <p>The model has 15 event logs for the customer-journey process, so every object's path can be explored. The current Process Explorer view shows 10 of them; adding the other 5 is a view-configuration fix still to do.</p>
+  <div class="note">Known open item, not a data gap.</div></div>`
+},
+{
+  id:'coo', kw:['coo','head of operations','operations leader summary','for the coo','executive summary'],
+  next:"Give me the fraud leader summary",
+  html:()=>`<div class="card"><h4>COO view: cost to serve and real signal ${TAGS.M}</h4>
+  <div class="kv"><b>Cost to serve per verified resolution:</b> not readable live today ${TAGS.P}</div>
+  <div class="kv"><b>Contacts per verified need:</b> ${V.contactsPerNeed}</div>
+  <div class="kv"><b>Failure-demand share:</b> ${V.failDemand}</div>
+  <div class="kv"><b>Manual work items per claim:</b> ${V.workItems}</div>
+  <div class="kv"><b>Signal versus outcome gap:</b> ${V.gap} points</div>
+  <div class="kv"><b>Change effect versus holdout:</b> pending ${TAGS.P}</div></div>`,
+  action:{ask:"Should I post this summary to the COO Office chat?",
+    yes:()=>ran("Summary posted to COO Office", ["Headline figures with their tags", "Link to the Executive Control Tower section", "Pending tiles (cost to serve, change effect) listed with what they wait for"], false)}
+},
+{
+  id:'fraudlead', kw:['fraud leader','fraud head','disputes leader','fraud summary','for fraud','fraud ops'],
+  next:"What does the AI lead need to know?",
+  html:()=>`<div class="card"><h4>Fraud &amp; Disputes view: resolve claims, stay Reg E compliant ${TAGS.M}</h4>
+  <div class="kv"><b>Claims opened with no agent:</b> ${V.selfService}</div>
+  <div class="kv"><b>Provisional credit on time:</b> ${V.pcOnTime}</div>
+  <div class="kv"><b>Open claims at risk on the clock:</b> ${V.atRisk}</div>
+  <div class="kv"><b>Re-open rate:</b> ${V.reopen} &middot; <b>Reversal rate:</b> ${V.reversal}</div>
+  <div class="kv"><b>Fraud-alert false positives:</b> ${V.falsePos}</div>
+  <div class="kv"><b>Pending:</b> first notice to claim (not readable live), contacts per 1,000 alerts, unrecorded first notice, notices sent on time ${TAGS.P}</div></div>`,
+  action:{ask:"Should I post this summary to the Fraud & Disputes Ops chat?",
+    yes:()=>ran("Summary posted to Fraud & Disputes Ops", ["Headline figures with their tags", `The ${V.atRisk} at-risk claims listed with their due dates`, "Pending KPIs listed with what they wait for"], false)}
+},
+{
+  id:'ailead', kw:['ai lead','transformation lead','ai summary','for ai','transformation'],
+  next:"Summary for the head of call centre",
+  html:()=>`<div class="card"><h4>AI &amp; Transformation view: agents proven on outcome ${TAGS.M}</h4>
+  <div class="kv"><b>Verified resolution:</b> ${V.aiVerified} of ${V.aiRuns} runs</div>
+  <div class="kv"><b>Claimed versus verified gap:</b> ${V.aiGap}</div>
+  <div class="kv"><b>Human intervention:</b> ${V.aiHuman}</div>
+  <div class="kv"><b>SOP-step completion:</b> ${V.aiSop}</div>
+  <div class="kv"><b>Cost per verified resolution:</b> ${V.aiCost} per run</div></div>`,
+  action:{ask:"Should I post this summary to the AI & Transformation chat?",
+    yes:()=>ran("Summary posted to AI & Transformation", ["Agent figures judged on verified outcome", "The claimed-versus-verified gap highlighted", "Link to the AI Agent Operations knowledge model"], false)}
+},
+{
+  id:'callcentre', kw:['call centre','call center','contact centre','contact center','head of call','front office','front-office'],
+  next:"Where is CX breaking?",
+  html:()=>`<div class="card"><h4>Contact Centre view: containment and routing ${TAGS.M}</h4>
+  <div class="kv"><b>Verified interaction success:</b> ${V.success} (channel-claimed ${V.claimed})</div>
+  <div class="kv"><b>False containment:</b> bot ${V.botFC}, call ${V.callFC}</div>
+  <div class="kv"><b>First-menu misroute:</b> ${V.misroute}</div>
+  <div class="kv"><b>Time to agent:</b> ${V.ttaFraud} s fraud, ${V.ttaOther} s other callers</div>
+  <div class="kv"><b>Digital-to-assisted leakage:</b> ${V.leak}</div></div>`,
+  action:{ask:"Should I post this summary to the Contact Centre Leads chat?",
+    yes:()=>ran("Summary posted to Contact Centre Leads", ["Front-office figures with their tags", "Bot and IVR fixes proposed in this chat listed", "Link to the Executive Control Tower section"], false)}
+},
+{
+  id:'nextaction', kw:['what should i do','recommend','next action','what do you suggest','what action','fix first','priorit'],
+  next:"Give me the COO summary",
+  html:()=>`<div class="card"><h4>Recommended next actions ${TAGS.R}</h4>
+  <ol>
+    <li><b>Send claim status before the customer asks</b> &mdash; ${V.failTop} drives ${V.failTopN} failure-demand contacts, and more than half the contacts on open claims are status checks</li>
+    <li><b>Hand the bot over sooner on fraud needs</b> &mdash; ${V.botFC} of "contained" bot conversations come back</li>
+    <li><b>Give fraud callers a priority route</b> &mdash; they wait ${V.ttaFraud} s, the same as everyone else</li>
+    <li><b>Clear the ${V.atRisk} claims at risk on the provisional-credit clock</b> (at the data cut-off)</li>
+  </ol>
+  <div class="note">Rule-based guidance on the demonstration data (largest measured driver first), not a trained model. None of these agents is built in the package yet. Savings are not estimated until the change-versus-holdout KPI is agreed.</div></div>`,
+  action:{ask:"Should I set up all four?",
+    yes:()=>ran("Four improvement actions — what it would do", ["Proactive Status Agent: watching open claims", "Bot Handover Agent: fraud needs hand over after two failed turns", "Fraud fast lane: open alert or claim skips the menu", `${V.atRisk} at-risk claims: provisional credit prepared for approval`], true)}
+},
+{
+  id:'whoami', kw:['who are you','what are you','what is this','what can you do','help','hello','hi'],
+  next:"Where is CX breaking?",
+  html:()=>`<div class="card"><h4>About this agent ${TAGS.O}</h4>
+  <p>I'm a scripted demonstration of the CX Fraud Operations Agent, reading a Celonis process-intelligence model of a bank's fraud customer journey across call, IVR, digital, bot, live chat and the back office (draft branch, not deployed, demonstration dataset).</p>
+  <p>Ask me anything about the journey: after each answer I'll suggest what to ask next and offer an improvement action (simulated in this demo).</p></div>`
+}
+];
+const FALLBACK_NEXT = "Where is CX breaking?";
+
+function scoreMatch(text, entry){
+  const t = text.toLowerCase();
+  let score = 0;
+  entry.kw.forEach(k=>{
+    const short = k.length <= 3;
+    const hit = short ? new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b').test(t) : t.includes(k);
+    if(hit) score += k.length;
+  });
+  return score;
+}
+function findEntry(text){
+  let best=null, bestScore=0;
+  KB.forEach(e=>{
+    const s = scoreMatch(text, e);
+    if(s>bestScore){ bestScore=s; best=e; }
+  });
+  return best && bestScore>0 ? best : null;
+}
+const fallbackHtml = () => `<div class="card"><h4>Not in the demonstration data ${TAGS.O}</h4>
+  <p>I don't have a scripted answer for that. Try: where CX breaks, cost to serve, failure demand, false containment, misroutes, time to agent, Reg E credit, claim re-opens, the AI agent, or what isn't measured yet.</p></div>`;
+
+const thread = document.getElementById('thread');
+const input = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+const box = document.getElementById('composerBox');
+const hint = document.getElementById('composerHint');
+const pinnedPreview = document.getElementById('pinnedPreview');
+const pinnedTime = document.getElementById('pinnedTime');
+
+function nowLabel(){
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+function scrollDown(){ thread.scrollTop = thread.scrollHeight; }
+function userRow(text){
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = '<div class="avatar" style="background:#464775;">You</div><div class="msg-col"><div class="msg-head"><span>'+nowLabel()+'</span></div><div class="bubble"></div></div>';
+  row.querySelector('.bubble').textContent = text;
+  thread.appendChild(row); scrollDown();
+  pinnedPreview.textContent = text.slice(0,70); pinnedTime.textContent = nowLabel();
+}
+function botRow(html){
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  row.innerHTML = '<div class="avatar" style="background:#5B5FC7;">CX</div><div class="msg-col"><div class="msg-head"><b>CX Fraud Operations Agent</b><span>'+nowLabel()+'</span></div><div class="wrap"></div></div>';
+  row.querySelector('.wrap').innerHTML = html;
+  thread.appendChild(row); scrollDown();
+  return row;
+}
+function showTyping(cb){
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  row.innerHTML = '<div class="avatar" style="background:#5B5FC7;">CX</div><div class="bubble" style="padding:10px 14px;"><div class="typing"><span></span><span></span><span></span></div></div>';
+  thread.appendChild(row); scrollDown();
+  setTimeout(()=>{ row.remove(); cb(); }, 650 + Math.random()*500);
+}
+
+/* the next question waits in the box, ready to send with Enter */
+function prefill(q){
+  input.value = q || '';
+  box.classList.toggle('ready', !!q);
+  hint.classList.toggle('show', !!q);
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+function clearReady(){ box.classList.remove('ready'); hint.classList.remove('show'); }
+input.addEventListener('input', clearReady);
+
+let openAction = null;
+function closeOpenAction(){
+  if(!openAction) return;
+  openAction.querySelectorAll('button').forEach(b=>b.disabled=true);
+  openAction.classList.add('done');
+  openAction = null;
+}
+function attachAction(row, entry){
+  const card = row.querySelector('.card');
+  const a = document.createElement('div');
+  a.className = 'action';
+  a.innerHTML = '<div class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span></span></div><div class="btns"><button class="abtn primary">Yes, go ahead</button><button class="abtn">Not now</button></div>';
+  a.querySelector('.q span').textContent = entry.action.ask;
+  const [yes, no] = a.querySelectorAll('button');
+  yes.onclick = ()=>{
+    closeOpenAction(); a.classList.add('done'); yes.disabled = no.disabled = true;
+    userRow('Yes, go ahead');
+    showTyping(()=>{ botRow(entry.action.yes()); prefill(entry.next); });
+  };
+  no.onclick = ()=>{
+    closeOpenAction(); a.classList.add('done'); yes.disabled = no.disabled = true;
+    userRow('Not now');
+    showTyping(()=>{ botRow('<div class="bubble">OK, I\'ve left it as it is. The next question is ready in the box below.</div>'); prefill(entry.next); });
+  };
+  card.appendChild(a);
+  openAction = a;
+}
+
+function sendMessage(){
+  const text = input.value.trim();
+  if(!text) return;
+  closeOpenAction();
+  clearReady();
+  userRow(text);
+  input.value = '';
+  const entry = findEntry(text);
+  showTyping(()=>{
+    if(!entry){ botRow(fallbackHtml()); prefill(FALLBACK_NEXT); return; }
+    const row = botRow(entry.html());
+    if(entry.action) attachAction(row, entry);
+    prefill(entry.next);
+  });
+}
+
+sendBtn.onclick = sendMessage;
+input.addEventListener('keydown', e=>{ if(e.key==='Enter') sendMessage(); });
+
+botRow(`<div class="bubble">Hi — I'm the <b>CX Fraud Operations Agent</b> (Celonis Process Intelligence), reading the fraud customer-journey demonstration model: every channel a customer uses, the back office behind it, and the AI agent. Ask me anything &mdash; after each answer I'll have the next question ready and offer an improvement action.</div>`);
+pinnedPreview.textContent = "Hi — ask me where the fraud customer journey breaks";
+prefill("Where is CX breaking?");
+</script>
+</body>
+</html>
