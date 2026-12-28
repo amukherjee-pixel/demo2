@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud CX Co-Pilot · Card Fraud Customer Service</title>
+<style>
+:root{
+  --font:"Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",sans-serif;
+  --brand:#5b5fc7;--brand-d:#4f52b2;--brand-bg:#e8ebfa;--brand-sel:#dfe2f5;
+  --fg1:#242424;--fg2:#424242;--fg3:#616161;--line:#e0e0e0;--card:#f5f5f5;--bg:#fafafa;
+  --red:#c50f1f;--green:#107c10;--orange:#bc4b09;--blue:#0f6cbd;
+  --okbg:#e6f4ea;--badbg:#fde7ee;--warnbg:#fff4e5;--infobg:#ebf3fc;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);color:var(--fg1);background:#f0f0f0;overflow:hidden;font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg{display:block;flex:none}
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;min-width:1120px}
+
+/* top bar */
+.topbar{display:flex;align-items:center;padding:0 14px;gap:12px}
+.nav{display:flex;gap:6px;color:var(--fg2)}
+.nav span{width:28px;height:28px;display:grid;place-items:center}
+.search{flex:0 1 480px;margin:0 auto;display:flex;align-items:center;gap:10px;height:32px;padding:0 12px;background:#fff;border:1px solid #d1d1d1;border-radius:6px;color:var(--fg3)}
+.top-r{display:flex;align-items:center;gap:14px;color:var(--fg2)}
+.persona{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fg3)}
+.persona select{font:inherit;font-size:12.5px;color:var(--fg1);border:1px solid #c7c9ef;border-radius:4px;padding:3px 6px;background:#fff}
+.restart{font-size:12.5px;color:var(--brand);border:1px solid #c7c9ef;border-radius:4px;padding:4px 10px;background:#fff}
+.restart:hover{background:var(--brand-bg)}
+.me{position:relative;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:11.5px;font-weight:600}
+.me::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#13a10e;border:2px solid #f0f0f0}
+
+/* shell */
+.shell{display:grid;grid-template-columns:68px 320px 1fr;min-height:0;background:#fff;border-radius:8px 8px 0 0;margin:0 6px;overflow:hidden;box-shadow:0 0 0 1px #e3e3e3}
+.rail{background:#ebebeb;display:flex;flex-direction:column;align-items:center;padding-top:12px;gap:4px}
+.rail div{position:relative;width:62px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--fg2);font-size:11.5px;border-radius:6px}
+.rail div.on{color:var(--brand)}
+.rail div.on::before{content:"";position:absolute;left:-3px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--brand)}
+
+/* chat list */
+.list{background:var(--bg);border-right:1px solid var(--line);overflow-y:auto;min-height:0}
+.list-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px}
+.list-h h2{margin:0;font-size:20px;font-weight:700}
+.list-h .ic{display:flex;gap:12px;color:var(--fg2)}
+.chips0{display:flex;gap:8px;padding:2px 18px 10px}
+.chips0 span{font-size:13px;padding:4px 12px;border-radius:14px;border:1px solid #d1d1d1;color:var(--fg2);background:#fff}
+.chips0 span.on{border-color:var(--brand);color:var(--brand);background:var(--brand-bg)}
+.sec{font-size:12.5px;color:var(--fg3);font-weight:600;padding:10px 18px 4px}
+.item{display:flex;gap:10px;padding:9px 18px;align-items:center;position:relative}
+.item.click{cursor:pointer}
+.item.click:hover{background:#f0f0f6}
+.item.sel{background:var(--brand-sel)}
+.item.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand)}
+.av{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:12.5px;flex:none}
+.av .dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#13a10e;border:2px solid #fff}
+.av.agent{background:linear-gradient(135deg,#6264a7,#464775)}
+.av.c1{background:#c25700}.av.c2{background:#0f6cbd}.av.c3{background:#5b5fc7}.av.c4{background:#107c10}.av.c5{background:#8a3b8f}
+.item .meta{min-width:0;flex:1}
+.item .r1{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.item .r1 time{font-weight:400;color:var(--fg3);font-size:11.5px;flex:none}
+.item .r2{font-size:12.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.item.unread .r1 span,.item.unread .r2{color:var(--fg1);font-weight:600}
+.badge{background:var(--red);color:#fff;border-radius:9px;font-size:11px;font-weight:700;padding:0 6px;line-height:18px;margin-left:6px}
+
+/* main */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--line);flex:none}
+.who{display:flex;align-items:center;gap:12px}
+.who .nm{font-size:16px;font-weight:600}
+.who .sub{font-size:12.5px;color:var(--fg3)}
+.tabs{display:flex;align-items:center;gap:4px}
+.tab{padding:8px 12px;font-size:14px;color:var(--fg2);border-bottom:3px solid transparent}
+.tab.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+.tabs .sep{width:1px;height:22px;background:var(--line);margin:0 10px}
+.tabs .ic{display:flex;gap:14px;color:var(--fg2)}
+.scroll{flex:1;overflow-y:auto;padding:18px 28px 10px;min-height:0}
+.day{display:flex;align-items:center;gap:12px;color:var(--fg3);font-size:12.5px;margin:4px 0 16px}
+.day::before,.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{display:flex;gap:10px;margin-bottom:16px;max-width:880px}
+.msg.me-msg{margin-left:auto;justify-content:flex-end}
+.body-c{min-width:0}
+.meta2{font-size:12.5px;color:var(--fg3);margin-bottom:3px;display:flex;gap:8px}
+.meta2 b{color:var(--fg1);font-weight:600}
+.me-msg .meta2{justify-content:flex-end}
+.bubble{background:var(--brand-bg);padding:9px 14px;border-radius:6px;font-size:14px;line-height:1.5;max-width:620px}
+.acard{background:var(--card);border-radius:6px;padding:12px 16px;font-size:14px;line-height:1.5;max-width:800px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.acard h3{margin:0 0 6px;font-size:15px}
+.acard h4{margin:12px 0 6px;font-size:14px}
+.acard p{margin:4px 0 8px}
+.acard ul,.acard ol{margin:4px 0 8px;padding-left:22px}
+.acard li{margin-bottom:5px}
+.acard hr{border:0;border-top:1px solid #dcdcdc;margin:12px 0}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}.warn{color:var(--orange);font-weight:600}.inf{color:var(--blue);font-weight:600}
+.sys{font-size:12.5px;color:var(--fg3);margin-top:8px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:1px 7px;border-radius:9px;margin-left:6px;vertical-align:2px;cursor:help;white-space:nowrap}
+.tag.M{background:var(--okbg);color:var(--green)}
+.tag.E{background:var(--infobg);color:var(--blue)}
+.tag.D{background:#f3e8f7;color:#7a3e8e}
+.tag.T{background:#fff0d6;color:#8a5a00}
+.tag.A{background:var(--warnbg);color:var(--orange)}
+.tag.I{background:#ededed;color:#555}
+.tag.R{background:#e9f2ef;color:#1f6f5c}
+.tag.X{background:var(--badbg);color:#a4262c}
+.tag.O{background:#ededed;color:var(--fg3)}
+table.t{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0 8px;background:#fff;border-radius:4px;overflow:hidden}
+table.t th{text-align:left;font-weight:600;color:var(--fg3);background:#fafafa;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}
+table.t td.n,table.t th.n{text-align:right}
+table.t tr.tot td{font-weight:700;background:#fafafa}
+.stagebar{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:6px 0 4px}
+.stagebar div{display:grid;place-items:center;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--fg2);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.g-con{background:#0f6cbd}.g-inv{background:#5b5fc7}.g-mer{background:#8a8886}.g-rdy{background:#107c10}.g-blk{background:#c50f1f}
+.rule{background:#ececf9;border-left:3px solid var(--brand);border-radius:4px;padding:8px 12px;margin:6px 0}
+.rule b{display:block}
+.fc{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.fc>div{flex:1 1 300px;background:#fff;border-radius:4px;padding:10px 12px;border-left:3px solid}
+.fc .wo{border-color:var(--red)}.fc .wi{border-color:var(--green)}
+.fc h5{margin:0 0 4px;font-size:13.5px}
+.fc ul{margin:0;padding-left:18px;font-size:13px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border-radius:4px;padding:6px 14px;font-size:13.5px;font-weight:600;border:1px solid #d1d1d1;background:#fff}
+.btn:hover{background:#f5f5f5}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.p:hover{background:var(--brand-d)}
+.btn.g{background:var(--green);border-color:var(--green);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.done-note{font-size:12.5px;color:var(--green);font-weight:600;margin-top:8px}
+textarea.ed{width:100%;min-height:190px;font:inherit;font-size:13px;border:1px solid #c7c7c7;border-radius:4px;padding:8px;resize:vertical}
+.nextq{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--fg3)}
+/* execution timeline */
+.tl{list-style:none;margin:6px 0 4px;padding:0}
+.tl li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #e2e2e2}
+.tl li:last-child{border-bottom:0}
+.tl .st{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.tl .pending .st{border:2px solid #c8c8c8}
+.tl .running .st{border:2px solid var(--brand);border-top-color:transparent;animation:spin .8s linear infinite}
+.tl .done .st{background:var(--green);color:#fff}
+.tl .wait .st{background:var(--orange);color:#fff}
+.tl .lb{flex:1}
+.tl .lb small{display:block;color:var(--fg3);font-size:12px}
+.tl .tm{color:var(--fg3);font-size:12px;flex:none;width:44px;text-align:right}
+@keyframes spin{to{transform:rotate(360deg)}}
+.typing{display:flex;gap:4px;padding:12px 14px;background:var(--card);border-radius:6px;width:fit-content}
+.typing i{width:6px;height:6px;border-radius:50%;background:#8a8a8a;animation:bop 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bop{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+
+/* composer */
+.sugg{padding:6px 28px 0;display:flex;flex-direction:column;gap:6px;flex:none}
+.sugg .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sugg .lab{font-size:11.5px;font-weight:700;color:var(--fg3);width:58px;letter-spacing:.03em}
+.chip{font-size:12.5px;padding:4px 11px;border-radius:14px;background:#fff;border:1px solid #d1d1d1;color:var(--fg2);cursor:pointer}
+.chip:hover{border-color:var(--brand);color:var(--brand)}
+.chip.act{border-color:#c7c9ef;background:#f6f6fd;color:var(--brand-d)}
+.comp{margin:8px 28px 6px;border:1px solid #d1d1d1;border-bottom:2px solid var(--brand);border-radius:6px;display:flex;align-items:center;gap:10px;padding:8px 12px;flex:none}
+.comp textarea{flex:1;border:0;outline:0;font:inherit;font-size:14px;resize:none;height:42px;line-height:1.45}
+.comp .send{color:var(--brand)}
+.foot{font-size:11.5px;color:var(--fg3);text-align:center;padding:0 28px 8px;flex:none}
+
+/* shared + activity panes */
+.pane{flex:1;overflow-y:auto;padding:20px 28px;min-height:0}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-bottom:14px;max-width:920px}
+.pcard h3{margin:0 0 8px;font-size:15px}
+.pcard ul{margin:4px 0;padding-left:20px}
+.pcard li{margin-bottom:4px}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.fields .k{font-size:12px;color:var(--fg3)}
+.fields .v{font-size:13.5px;font-weight:600}
+dl.instr dt{font-weight:600;margin-top:8px}
+dl.instr dd{margin:2px 0 0;color:var(--fg2)}
+.banner{background:var(--warnbg);border-radius:4px;padding:8px 12px;font-size:12.5px;color:#6b3a00;margin-bottom:12px;max-width:920px}
+details.call{border:1px solid var(--line);border-radius:6px;margin-bottom:8px;background:#fff;max-width:920px}
+details.call summary{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;list-style:none}
+details.call summary::-webkit-details-marker{display:none}
+details.call .lb{flex:1;font-weight:600;font-size:13.5px}
+details.call .tl2{font-family:Consolas,Menlo,monospace;font-size:12px;color:var(--brand-d);background:var(--brand-bg);padding:1px 6px;border-radius:3px}
+details.call .du,details.call .tm2{font-size:12px;color:var(--fg3)}
+details.call .ab{padding:0 14px 12px}
+details.call h5{margin:8px 0 4px;font-size:12.5px;color:var(--fg3)}
+details.call pre{background:#f7f7f7;border-radius:4px;padding:8px 10px;font-size:12px;white-space:pre-wrap;margin:0}
+.kv{display:grid;grid-template-columns:160px 1fr;gap:4px 10px;font-size:12.5px}
+.kv .n{color:var(--fg3)}
+.empty{color:var(--fg3);padding:30px 0}
+
+/* approval view */
+.mail{max-width:840px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px 20px}
+.mail .hdr{font-size:13px;color:var(--fg2);border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.mail .hdr div{margin-bottom:3px}
+.mail h2{font-size:17px;margin:4px 0 8px}
+
+/* toasts */
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:9}
+.toast{width:370px;background:#fff;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 14px;display:flex;gap:10px;animation:tin .25s ease-out}
+.toast .tx{font-size:13px;line-height:1.4}
+.toast .tx b{display:block;font-size:13.5px}
+.toast .tx span{color:var(--fg3);font-size:11.5px}
+@keyframes tin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#c8c8c8;border-radius:6px;border:2px solid #fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar" id="topbar"></header>
+  <div class="shell">
+    <nav class="rail" id="rail"></nav>
+    <aside class="list" id="list" aria-label="Chats"></aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div id="toasts"></div>
+<script>
+(function(){
+"use strict";
+
+/* =====================================================================
+   SOURCES
+   - Period numbers: Card_Fraud_CX_Copilot_Build_Brief.md section 4
+     (live PQL snapshot of package "Customer Service - Frauds",
+     ad341afd_658a_41dc_8609_dd2173e702dc, 28 Dec 2026) and the
+     Phase 4 metric table in Card_Fraud_CX_New_CCM_Build_Plan.md
+     (KPIs measured 9 Dec 2026, BEFORE the IVR/Call objects were added
+     on 23 Dec; not re-queried).
+   ===================================================================== */
+const CFG = {
+  replayDate: "Tue 15 Dec 2026",
+  startClock: 14*60+5,          // 14:05 ET
+  cutoff: 16*60,                // 16:00 ET core-banking posting batch (ASSUMPTION)
+  snapshot: "28 Dec 2026",
+  supervisor: "Fraud Ops Supervisor"
+};
+const PERSONAS = {
+  cc:{name:"Head of Call Centre", ini:"HC"},
+  fo:{name:"Fraud Operations Head", ini:"FO"}
+};
+
+/* Today's open claims by risk tier and stage. Total 68. */
+const TIERS = [
+  {tier:"Low",    open:23, contact:2, invest:2, merchant:16, ready:2, blocked:1},
+  {tier:"Medium", open:29, contact:1, invest:4, merchant:20, ready:2, blocked:2},
+  {tier:"High",   open:16, contact:1, invest:2, merchant:10, ready:1, blocked:2}
+];
+const B1_CLAIMS = [
+  {id:"FC-26-10412", tier:"Low",    cust:"Customer ••4417", acct:"••3381", amt:86.40,   merchant:"Restaurants",   days:"8 calendar days (business day 6)"},
+  {id:"FC-26-10419", tier:"Medium", cust:"Customer ••2290", acct:"••7015", amt:412.75,  merchant:"Electronics",   days:"8 calendar days (business day 6)"},
+  {id:"FC-26-10427", tier:"High",   cust:"Customer ••6034", acct:"••5528", amt:1240.00, merchant:"Online Retail", days:"8 calendar days (business day 6)"}
+];
+const B1_TOTAL = B1_CLAIMS.reduce((a,c)=>a+c.amt,0);
+const BLOCKERS = {
+  b1:{title:"3 debit-card claims with no provisional credit", tier:"Low, Medium, High", owner:"Credit posting",
+      issue:"Reg E: business day 6 of 10 since the customer's 'Not me' reply, and no provisional credit posted",
+      who:B1_CLAIMS.map(c=>c.cust).join(", ")},
+  b2:{title:"FC-26-10388 · Online Retail · $2,310.00", tier:"High", owner:"Investigations",
+      issue:"AI draft (Fraud confirmed, confidence 0.61) rejected by the investigator; the AI Re-Analysis Check found merchant proof of delivery to the cardholder's address",
+      who:"Customer ••9158 (provisional credit already posted on day 2)"},
+  b3:{title:"FC-26-10433 · Travel · $349.99", tier:"Medium", owner:"Contact centre",
+      issue:"Third contact today: in-app self-service abandoned 09:42, IVR 11:18 (escalation requested, delayed chat route), chat now waiting 22 min",
+      who:"Customer ••7702 (vulnerable-customer flag)"}
+};
+
+const SCRIPT = [
+  "Summarize today's open fraud claims by stage and risk tier. What is putting customers or the Reg E clock at risk?",
+  "What action do you suggest?",
+  "Proceed. Prepare the provisional credits for the 3 Reg E claims and send them to the supervisor for approval.",
+  "Assign the rejected AI draft to a senior investigator.",
+  "Send a proactive status update to the customer who has contacted us three times today."
+];
+
+/* ===================================================================== */
+const PKG="ad341afd_658a_41dc_8609_dd2173e702dc", PERSP="perspective.local.card_fraud_cx_default", KM="card-fraud-cx-journey-km";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TAGDEF={
+  M:["MEASURED · 28 DEC","Measured on the live model on 28 Dec 2026."],
+  E:["MEASURED · 9 DEC","Knowledge-model KPI measured 9 Dec 2026, before the IVR and Call objects were added on 23 Dec. Not re-queried; may have shifted."],
+  D:["DERIVED","Calculated on this page from measured numbers; the formula is shown."],
+  T:["TARGET","A planned target value, not a measurement."],
+  A:["ASSUMPTION","A stated assumption, not data."],
+  R:["RULE-BASED","Comes from rules on the data, not a trained model."],
+  O:["OUT OF SCOPE","Not in this model."]
+};
+const TAG={I:"",X:""}; Object.keys(TAGDEF).forEach(k=>TAG[k]=`<span class="tag ${k}" title="${esc(TAGDEF[k][1])}">${TAGDEF[k][0]}</span>`);
+const PERIOD=`<div class="sys">Period: 1 Jan – 31 Dec 2026 · 1,000 fraud claims · data refreshed ${CFG.snapshot}.</div>`;
+const PRE_IVR=`<div class="sys">Contact KPIs measured on 9 Dec cover the 3 contact channels (Chat, Call, Digital self-service) only. The IVR and Call objects added on 23 Dec are not in them yet.</div>`;
+const fmtT=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const usd=v=>"$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- state ---------- */
+const S={
+  view:"agent", tab:"chat", msgs:[], calls:[], busy:false, clock:CFG.startClock, persona:"cc",
+  pending:null, done:{b1:false,b2:false,b3:false}, running:null, posted:false, returned:false,
+  exec:{}, supUnread:0, preview:"", previewTime:"", draftNotice:null, sumShown:false, seenRec:false
+};
+const tiersNow=()=>TIERS.map(t=>{
+  const r={...t};
+  if(S.posted){r.blocked--; r.merchant++;}
+  if(S.done.b2 && t.tier==="High"){r.blocked--; r.invest++;}
+  if(S.done.b3 && t.tier==="Medium"){r.blocked--; r.merchant++;}
+  return r;
+});
+const counts=()=>tiersNow().reduce((a,t)=>{["contact","invest","merchant","ready","blocked"].forEach(k=>a[k]+=t[k]); return a;},{contact:0,invest:0,merchant:0,ready:0,blocked:0});
+const tick=n=>{S.clock+=n; return fmtT(S.clock);};
+const at=m=>{S.clock=Math.max(S.clock,m); return fmtT(S.clock);};
+
+/* ---------- tool calls recorded for the Activity tab ---------- */
+const inp=(name,type,value)=>({name,type,value});
+function pql(label,q,rows,sec){ S.calls.push({label,tool:"query_perspective",duration:(sec||0.8).toFixed(2)+"s",time:fmtT(S.clock),
+  inputs:[inp("packageKey","String",PKG),inp("perspective","String",PERSP),inp("pql","String",q)],rows}); }
+function kpi(label,names,rows){ S.calls.push({label,tool:"knowledge_model_kpis",duration:"0.44s",time:fmtT(S.clock),
+  inputs:[inp("knowledgeModel","String",KM),inp("kpis","List",names.join(", "))],rows}); }
+function flow(label,name,fields,rows,sec){ S.calls.push({label,tool:name,duration:(sec||1.1).toFixed(2)+"s",time:fmtT(S.clock),
+  inputs:fields,rows}); }
+
+/* ---------- messages ---------- */
+function push(role,html,plain,next){
+  S.msgs.push({role,html,time:fmtT(S.clock),next});
+  if(role==="agent" && plain){S.preview=plain; S.previewTime=fmtT(S.clock);}
+}
+function pushFn(fn,plain,next){S.msgs.push({role:"agent",fn,time:fmtT(S.clock),next}); if(plain){S.preview=plain;S.previewTime=fmtT(S.clock);}}
+function toast(title,text,ini,cls){
+  const t=document.createElement("div"); t.className="toast";
+  t.innerHTML=`<div class="av ${cls||"agent"}">${esc(ini||"CP")}</div><div class="tx"><b>${esc(title)}</b>${text}<br><span>Microsoft Teams · ${fmtT(S.clock)} ET</span></div>`;
+  $("toasts").appendChild(t); setTimeout(()=>t.remove(),7000);
+}
+
+/* =====================================================================
+   OPERATIONAL CARDS (today)
+   ===================================================================== */
+function alertCard(){
+  const rows=B1_CLAIMS.map(c=>`<tr><td><b>${esc(c.id)}</b></td><td>${esc(c.tier)}</td><td>${esc(c.merchant)}</td><td class="n">${usd(c.amt)}</td><td>${esc(c.days)}</td></tr>`).join("");
+  return `<div class="acard"><h3><span class="bad">⚠ Reg E clock: 3 debit-card claims have no provisional credit</span> ${TAG.I}</h3>
+  <p>Good afternoon. One item needs you now. These three customers replied "Not me" to the fraud alert, their claims are open, and no money has been credited back yet:</p>
+  <table class="t"><tr><th>Claim</th><th>Risk tier</th><th>Merchant category</th><th class="n">Disputed</th><th>Since "Not me"</th></tr>${rows}
+  <tr class="tot"><td colspan="3">Total</td><td class="n">${usd(B1_TOTAL)}</td><td></td></tr></table>
+  <p>All three are debit cards on checking accounts, so the Reg E clock applies: provisional credit within 10 business days while the investigation runs. Across the period, provisional credit took <b>2.26 days</b> on average and <b>4.18 days</b> at most ${TAG.E}. These three are already slower than any claim in the period.</p>
+  <p><b>Likely root cause:</b> all three started in the IVR and were handed to chat on the delayed-chat route. The handoff carried the IVR transcript but not the "Not me" notice date, so the claims never entered the credit-posting queue.</p>
+  <div class="sys">Evidence: IVR transcripts (Transaction Confirmed Unauthorized at 10:02, 10:41, 11:07 on 7 Dec) · chat handoff records with an empty notice-date field · credit-posting queue without the 3 claims · FIS account history without a provisional credit.</div></div>`;
+}
+
+function summaryCard(){
+  const c=counts(), tot=68, w=x=>(x/tot*100).toFixed(2)+"%";
+  const rows=tiersNow().map(r=>`<tr><td>${r.tier}</td><td class="n">${r.open}</td><td class="n">${r.contact}</td><td class="n">${r.invest}</td><td class="n">${r.merchant}</td><td class="n">${r.ready}</td><td class="n">${r.blocked?'<span class="bad">'+r.blocked+"</span>":0}</td></tr>`).join("");
+  const open=[]; if(!S.posted) open.push("b1"); if(!S.done.b2) open.push("b2"); if(!S.done.b3) open.push("b3");
+  const issue=k=>k==="b1"&&S.done.b1?"Credits prepared; waiting for the "+CFG.supervisor+"'s approval":BLOCKERS[k].issue;
+  const bl=open.map(k=>{const b=BLOCKERS[k]; return `<tr><td><b>${esc(b.title)}</b><br><span class="sys" style="margin:0">${esc(b.owner)}</span></td><td>${esc(b.tier)}</td><td>${esc(issue(k))}</td><td>${esc(b.who)}</td></tr>`;}).join("");
+  const mins=CFG.cutoff-S.clock;
+  return `<div class="acard"><h3>Open fraud claims · ${esc(CFG.replayDate)}, ${fmtT(S.clock)} ET ${TAG.I}</h3>
+  <p>68 claims are open. ${mins>0?(mins>=60?Math.floor(mins/60)+" h "+(mins%60)+" min":mins+" min")+" to today's 16:00 ET posting batch "+TAG.A+".":"Today's 16:00 ET posting batch has closed "+TAG.A+"."}</p>
+  <div class="stagebar"><div class="g-con" style="width:${w(c.contact)}">${c.contact}</div><div class="g-inv" style="width:${w(c.invest)}">${c.invest}</div><div class="g-mer" style="width:${w(c.merchant)}">${c.merchant}</div><div class="g-rdy" style="width:${w(c.ready)}">${c.ready}</div>${c.blocked?`<div class="g-blk" style="width:${w(c.blocked)}">${c.blocked}</div>`:""}</div>
+  <div class="legend"><span><i class="g-con"></i>In customer contact</span><span><i class="g-inv"></i>Under investigation (AI draft or investigator)</span><span><i class="g-mer"></i>Waiting for the merchant response</span><span><i class="g-rdy"></i>Decision ready, customer to be told</span><span><i class="g-blk"></i>Blocked</span></div>
+  <h4>By risk tier</h4>
+  <table class="t"><tr><th>Risk tier</th><th class="n">Open</th><th class="n">Contact</th><th class="n">Investigation</th><th class="n">Merchant</th><th class="n">Ready</th><th class="n">Blocked</th></tr>${rows}</table>
+  ${open.length?`<h4>What is putting customers or Reg E at risk</h4>
+  <table class="t"><tr><th>Claim</th><th>Risk tier</th><th>Issue</th><th>Customer</th></tr>${bl}</table>`:`<p class="ok">✓ Nothing is blocked. Every open claim is moving through its normal stage.</p>`}
+  <p>Most open claims (${c.merchant}) are waiting for the merchant: in the data the merchant response arrives 316–780 hours after the claim is opened ${TAG.M}, the normal card-network chargeback window. That is why a provisional credit is needed on almost every investigated debit claim.</p>
+  <hr><div class="rule"><b>Why this is faster with Celonis</b>One view across the fraud alert, the IVR, chat and call, the AI investigation run, the credit posting desktop work and the customer, which are normally checked in separate systems (NICE CXone, NICE Actimize, FIS, the dispute &amp; claims system, Salesforce).</div></div>`;
+}
+
+function recCard(){
+  const done=S.done.b1||S.running==="b1";
+  const left=CFG.cutoff-S.clock;
+  return `<div class="acard"><h3>Forecast: the 3 Reg E claims ${TAG.R}</h3>
+  <div class="sys" style="margin:0 0 4px">${left>0?left+" min to the 16:00 ET posting batch "+TAG.A:"Today's batch has closed; credits post in tomorrow's first batch "+TAG.A}</div>
+  <div class="fc"><div class="wo"><h5 class="bad">If we wait</h5><ul>
+    <li>3 customers stay without ${usd(B1_TOTAL)} of their money. 4 business days are left before the Reg E limit ${TAG.I}</li>
+    <li>They are likely to contact us again: 71% of claims needed a second contact in the period ${TAG.E}</li>
+    <li>Credits that miss the 16:00 ET batch post tomorrow at the earliest ${TAG.A}</li>
+    <li>The handoff gap keeps dropping notice dates: by design 20 of the 1,000 claims (2%) take the IVR → delayed-chat route ${TAG.T}</li></ul></div>
+   <div class="wi"><h5 class="ok">If we act now</h5><ul>
+    <li>The Credit Posting Agent pre-fills the 3 adjustments in FIS. Done by hand, each takes 8.34 minutes with 1.10 re-keys on average ${TAG.E}, about 25 minutes for three ${TAG.D}</li>
+    <li>The ${esc(CFG.supervisor)} approves the batch, the credits post in today's batch, and each customer gets the provisional-credit notice in their preferred channel</li>
+    <li>A defect is logged against the IVR → chat handoff, with these 3 claims as evidence</li></ul></div></div>
+  <h4>Recommended action</h4>
+  <p><b>Restore the notice dates, have the Credit Posting Agent prepare the 3 provisional credits, and send the batch to the ${esc(CFG.supervisor)} for approval.</b></p>
+  <ul><li>Root cause: the IVR → delayed-chat handoff dropped the "Not me" notice date, so the claims never reached the credit-posting queue.</li>
+  <li>Evidence attached: IVR transcripts, chat handoff records, FIS account history.</li>
+  <li>Nothing is posted until the ${esc(CFG.supervisor)} approves.</li></ul>
+  <div class="acts">
+   <button class="btn p" data-act="go:b1" ${done?"disabled":""}>Approve and prepare the credits</button>
+   <button class="btn" data-act="edit" ${done?"disabled":""}>Edit the customer notice</button>
+   <button class="btn" data-act="later" ${done?"disabled":""}>Not now</button>
+   <button class="btn" data-act="card:b2" ${S.done.b2||S.running==="b2"?"disabled":""}>Assign the rejected draft</button>
+   <button class="btn" data-act="card:b3" ${S.done.b3||S.running==="b3"?"disabled":""}>Update the repeat-contact customer</button>
+  </div>
+  <div class="sys">Also open today: a rejected AI draft on a High-risk claim and a vulnerable customer on their third contact. I only act after you approve. I never post money or decide a claim myself: people do. ${TAG.X}</div></div>`;
+}
+
+function noticeText(){
+  return S.draftNotice || `Channel: each customer's preferred channel (in-app, SMS or email)
+Subject: We have credited your account while we investigate
+
+Hello,
+
+You told us on 7 Dec that you did not make a card payment of $1,240.00 at an online retailer. While we investigate, we have credited $1,240.00 to your checking account ending ••5528. You can use this money now.
+
+This credit is provisional. We will tell you our decision within 45 days of your report. If we find the payment was authorised, we will tell you before we take the credit back.
+
+Your claim reference is FC-26-10427. You do not need to contact us; we will update you.
+
+(One notice per claim: the amount, account and reference are filled in for each of the 3 customers.)`;
+}
+function editCard(){
+  return `<div class="acard"><h3>Draft customer notice (not sent) ${TAG.X}</h3>
+  <textarea class="ed" id="noticeEd">${esc(noticeText())}</textarea>
+  <div class="acts"><button class="btn p" data-act="sendEdited">Approve with this notice</button><button class="btn" data-act="cancelEdit">Cancel</button></div></div>`;
+}
+
+const EXEC_DEF={
+  b1:[
+   {lb:"Notice dates restored on 3 claims", sub:"The 'Not me' date (7 Dec) copied from the IVR transcript into the dispute & claims system", dt:0, ms:900},
+   {lb:"Credit Posting Agent pre-filled 3 adjustments in FIS", sub:"Account, amount and reason code 'Reg E provisional credit' filled in; no re-keying", dt:1, ms:1100},
+   {lb:"3 customer notices drafted", sub:"One per claim, in each customer's preferred channel; sent only after the credit posts", dt:1, ms:800},
+   {lb:"Defect logged for the IVR → chat handoff", sub:"The notice-date field is empty on delayed-chat handoffs; the 3 claims attached as evidence", dt:2, ms:800},
+   {lb:`Approval request sent to the ${CFG.supervisor}`, sub:`Batch of 3 provisional credits, ${usd(B1_TOTAL)}, with the claim evidence`, dt:2, ms:800},
+   {lb:`Waiting for the ${CFG.supervisor}`, sub:"A person approves before any money moves", dt:2, ms:0, final:true}
+  ],
+  b2:[
+   {lb:"Case reassigned to a senior investigator", sub:"NICE Actimize case FC-26-10388 → Investigator 02 (senior), priority High", dt:0, ms:900},
+   {lb:"Evidence pack attached", sub:"AI draft (confidence 0.61), AI Re-Analysis Check result, merchant delivery evidence, cardholder statement", dt:0, ms:800},
+   {lb:"Retrieval request filed with the card network", sub:"Proof of delivery and signature requested from the merchant through the network dispute portal", dt:1, ms:900},
+   {lb:"Customer told that the investigation continues", sub:"The provisional credit stays in place; next update within 10 business days", dt:2, ms:900, final:true}
+  ],
+  b3:[
+   {lb:"Priority flag set in NICE CXone", sub:"Vulnerable-customer routing; the waiting chat moves to the front of the queue", dt:0, ms:900},
+   {lb:"Proactive status update sent", sub:"In-app message and SMS: claim status, replacement card shipped, date of the next update", dt:0, ms:800},
+   {lb:"Callback booked with the specialist-support team", sub:"15:30 ET · Agent 11, vulnerable-customer specialist", dt:1, ms:800},
+   {lb:"Waiting for the customer", sub:"Update delivered in-app and by SMS; chat still open", dt:1, ms:1800, wait:true},
+   {lb:"Customer read the update and closed the chat request", sub:"Third contact handled without another queue wait; callback kept", dt:7, ms:900, final:true}
+  ]
+};
+function execCard(k){
+  const e=S.exec[k]; const title={b1:"Action run: 3 provisional credits prepared",b2:"Action run: rejected draft assigned to a senior investigator",b3:"Action run: repeat-contact customer updated"}[k];
+  const items=EXEC_DEF[k].map((d,i)=>{const st=e.st[i]; const cls=st==="done"?(d.final&&k==="b1"&&!S.posted?"wait":"done"):st;
+    const mark=cls==="done"?"✓":(cls==="wait"?"…":"");
+    return `<li class="${cls}"><span class="st">${mark}</span><span class="lb">${esc(d.lb)}<small>${esc(d.sub)}</small></span><span class="tm">${e.tm[i]||""}</span></li>`;}).join("");
+  let foot="";
+  if(e.complete){
+    if(k==="b1") foot=S.posted?`<div class="done-note">✓ Approved by the ${esc(CFG.supervisor)} and posted in FIS at ${esc(S.postTime)} ET.</div>`
+      :S.returned?`<div class="sys warn">Returned by the ${esc(CFG.supervisor)}. Nothing was posted.</div>`
+      :`<div class="sys">Open <b>${esc(CFG.supervisor)}</b> in the chat list to review and approve.</div>`;
+    else foot=`<div class="done-note">✓ Done. I'll keep watching this claim.</div>`;
+  }
+  return `<div class="acard"><h3 class="ok">✓ ${esc(title)} ${TAG.X}</h3><ul class="tl">${items}</ul>${foot}</div>`;
+}
+function secCard(k){
+  const dis=S.done[k]||S.running===k;
+  const body=k==="b2"
+   ?`<p><b>Assign FC-26-10388 to a senior investigator</b> with the evidence pack, and ask the merchant for proof of delivery through the card network.</p>
+     <ul><li>The Fraud Claim Investigation Agent drafted "Fraud confirmed" with confidence 0.61; the investigator rejected it. The AI Re-Analysis Check then found the merchant's delivery confirmation to the cardholder's address. ${TAG.I}</li>
+     <li>In the period, 60 of 470 AI drafts were rejected (12.8%), and each of them got an AI Re-Analysis Check ${TAG.M}. A person decides every claim.</li>
+     <li>The provisional credit posted on day 2 stays in place while the investigation runs.</li></ul>`
+   :`<p><b>Send customer ••7702 a proactive status update, move the waiting chat to the front of the queue and book a callback</b> with the specialist-support team.</p>
+     <ul><li>Third contact today: in-app self-service (abandoned), then the IVR (escalation requested, delayed-chat route), now chat with a 22-minute wait. The customer has the vulnerable-customer flag. ${TAG.I}</li>
+     <li>In the period, digital self-service contained 31.0% of contacts ${TAG.M} and 71% of claims needed a second contact ${TAG.E}.</li>
+     <li>The IVR never resolves a claim on its own: 120 IVR sessions, 0% contained by design ${TAG.M}.</li></ul>`;
+  return `<div class="acard"><h3>Recommended action: ${esc(BLOCKERS[k].title)} ${TAG.R}</h3>${body}
+   <div class="acts"><button class="btn p" data-act="go:${k}" ${dis?"disabled":""}>Approve and run</button><button class="btn" data-act="later" ${dis?"disabled":""}>Not now</button></div></div>`;
+}
+
+function runExec(k){
+  if(S.done[k]||S.running){ if(S.running) agentSay(`<div class="acard"><p>One action is still running. I'll take the next one as soon as it finishes.</p></div>`,"One action is still running"); return; }
+  S.running=k; S.pending=null;
+  S.exec[k]={st:EXEC_DEF[k].map(()=>"pending"),tm:[],complete:false,base:S.clock};
+  pushFn(()=>execCard(k),"Action run");
+  render();
+  let i=0;
+  const stepFn=()=>{
+    const d=EXEC_DEF[k][i]; const e=S.exec[k];
+    e.st[i]="running"; render();
+    setTimeout(()=>{
+      e.tm[i]=at(e.base+d.dt); e.st[i]="done";
+      if(k==="b1"&&i===0) flow("Restore the notice date on 3 claims","update_claim_field",[inp("system","String","Dispute & claims system"),inp("claims","List",B1_CLAIMS.map(c=>c.id).join(", ")),inp("field","String","CustomerNoticeDate = 2026-12-07")],[{updated:3,queue:"Credit posting"}]);
+      if(k==="b1"&&i===1) flow("Pre-fill 3 provisional-credit adjustments","fis_prepare_adjustment",[inp("agent","String","credit-posting-agent"),inp("reasonCode","String","Reg E provisional credit"),inp("claims","List",B1_CLAIMS.map(c=>c.id+" "+usd(c.amt)).join(", "))],B1_CLAIMS.map(c=>({claim:c.id,account:c.acct,amount:usd(c.amt),status:"Prepared, not posted"})));
+      if(k==="b1"&&i===3) flow("Log a defect on the IVR → chat handoff","create_defect",[inp("component","String","IVR → delayed-chat handoff"),inp("evidence","List",B1_CLAIMS.map(c=>c.id).join(", "))],[{defect:"DEF-4471",owner:"Contact-centre platform team"}]);
+      if(k==="b1"&&i===4){ flow("Ask the supervisor to approve the batch","send_approval_request",[inp("to","String",CFG.supervisor),inp("batch","String","3 credits, "+usd(B1_TOTAL))],[{status:"Sent",sentAt:fmtT(S.clock)+" ET"}]);
+        S.reqTime=fmtT(S.clock); S.reqMin=S.clock; S.done.b1=true; S.supUnread=1; toast(CFG.supervisor,"Approval requested: 3 Reg E provisional credits, "+usd(B1_TOTAL)+".","FS","c1"); }
+      if(k==="b2"&&i===0) flow("Reassign the case","update_case",[inp("system","String","NICE Actimize"),inp("case","String","FC-26-10388"),inp("assignee","String","Investigator 02 (senior)")],[{status:"Assigned",priority:"High"}]);
+      if(k==="b2"&&i===2) flow("File a retrieval request","network_retrieval_request",[inp("claim","String","FC-26-10388"),inp("request","String","Proof of delivery and signature")],[{status:"Filed"}]);
+      if(k==="b2"&&i===3){ S.done.b2=true; flow("Tell the customer the investigation continues","send_customer_message",[inp("customer","String","Customer ••9158"),inp("channel","String","Preferred channel")],[{status:"Sent"}]); }
+      if(k==="b3"&&i===0) flow("Prioritise the waiting chat","cxone_set_priority",[inp("system","String","NICE CXone"),inp("contact","String","Chat · Customer ••7702"),inp("routing","String","Vulnerable customer")],[{queuePosition:1}]);
+      if(k==="b3"&&i===1) flow("Send a proactive status update","send_customer_message",[inp("customer","String","Customer ••7702"),inp("channels","List","In-app, SMS"),inp("claim","String","FC-26-10433")],[{status:"Delivered"}]);
+      if(k==="b3"&&i===2) flow("Book a specialist callback","book_callback",[inp("team","String","Specialist support"),inp("time","Time","15:30 ET")],[{status:"Booked",agent:"Agent 11"}]);
+      if(k==="b3"&&i===4) S.done.b3=true;
+      i++;
+      if(i<EXEC_DEF[k].length){ render(); setTimeout(stepFn,250); }
+      else { e.complete=true; S.running=null; finishExec(k); }
+    }, Math.max(d.ms,300));
+  };
+  setTimeout(stepFn,350);
+}
+function finishExec(k){
+  if(k==="b1"){
+    push("agent",`<div class="acard"><p><b>The 3 provisional credits are prepared</b> (${usd(B1_TOTAL)}) and waiting for the ${esc(CFG.supervisor)}. Nothing has been posted yet. When they approve, the credits post in FIS and the customer notices go out.</p>
+    <p>Two items are still open today: the rejected AI draft on FC-26-10388 and the repeat-contact customer on FC-26-10433. Ask me to handle them, or check today's claims again.</p></div>`,"Credits prepared · waiting for the supervisor","Assign the rejected AI draft to a senior investigator.");
+  } else {
+    push("agent",`<div class="acard"><p>${k==="b2"?"FC-26-10388 is with a senior investigator, the retrieval request is filed and the customer knows the investigation continues.":"Customer ••7702 has their update and a 15:30 ET callback. The chat request was closed by the customer."}</p></div>`, k==="b2"?"Rejected draft reassigned":"Repeat-contact customer updated", k==="b2"?SCRIPT[4]:"Summarize today's open claims");
+  }
+  render();
+}
+
+/* =====================================================================
+   ANALYTICAL ANSWERS (period). Numbers only from the build brief (28 Dec)
+   and the Phase 4 KPI table (9 Dec). Nothing else.
+   ===================================================================== */
+const KB=[
+ {kw:["outcome","risk tier","how many claims","split","claims do we have","no fraud","genuine","volume of claims"],
+  next:"What could be automated?",
+  call:()=>pql("Claims by risk tier and outcome",`TABLE("fraud_claim"."RiskTier", "fraud_claim"."Outcome", COUNT_TABLE("fraud_claim"))`,[{claims:1000,fraudConfirmed:830,confirmedOnReview:20,noFraud:100,genuineCustomerConfirmed:50}]),
+  html:()=>`<div class="acard"><h3>Claims by risk tier and outcome ${TAG.M}</h3>
+  <table class="t"><tr><th>Risk tier</th><th class="n">Fraud confirmed</th><th class="n">Confirmed on review</th><th class="n">No fraud</th><th class="n">Genuine (customer confirmed)</th><th class="n">Total</th></tr>
+  <tr><td>Low</td><td class="n">279</td><td class="n">9</td><td class="n">34</td><td class="n">19</td><td class="n">341</td></tr>
+  <tr><td>Medium</td><td class="n">351</td><td class="n">7</td><td class="n">43</td><td class="n">19</td><td class="n">420</td></tr>
+  <tr><td>High</td><td class="n">200</td><td class="n">4</td><td class="n">23</td><td class="n">12</td><td class="n">239</td></tr>
+  <tr class="tot"><td>Total</td><td class="n">830</td><td class="n">20</td><td class="n">100</td><td class="n">50</td><td class="n">1,000</td></tr></table>
+  <p><b>83%</b> of claims end "Fraud confirmed". The 100 "No fraud" claims (10%) are the realistic rule-based auto-close candidates; the 50 "Genuine" claims closed when the customer confirmed the payment was theirs.</p>${PERIOD}</div>`},
+ {kw:["channel","contain","resolves","resolve claims","best channel","digital","chat","cost to serve","fastest"],
+  next:"What is the IVR doing for us?",
+  call:()=>pql("Containment and handle time by contact channel",`TABLE("customer_contact"."Channel",\n  SUM(CASE WHEN "customer_contact"."Contained" = 'Yes' THEN 1 ELSE 0 END),\n  COUNT_TABLE("customer_contact"),\n  AVG("customer_contact"."HandleTimeMinutes"))`,[{channel:"Chat",contained:152,contacts:253,avgHandle:"~7.9"},{channel:"Call",contained:142,contacts:279,avgHandle:"~11.0"},{channel:"Digital self-service",contained:114,contacts:368,avgHandle:"~2.4"}]),
+  html:()=>`<div class="acard"><h3>Which channel resolves claims best ${TAG.M}</h3>
+  <table class="t"><tr><th>Channel</th><th class="n">Contained</th><th class="n">Contacts</th><th class="n">Containment</th><th class="n">Avg handle</th><th class="n">Handle minutes per contained contact ${TAG.D}</th></tr>
+  <tr><td>Chat</td><td class="n">152</td><td class="n">253</td><td class="n ok">60.1%</td><td class="n">~7.9 min</td><td class="n">13.1</td></tr>
+  <tr><td>Call</td><td class="n">142</td><td class="n">279</td><td class="n">50.9%</td><td class="n">~11.0 min</td><td class="n">21.6</td></tr>
+  <tr><td>Digital self-service</td><td class="n">114</td><td class="n">368</td><td class="n bad">31.0%</td><td class="n">~2.4 min</td><td class="n">7.7</td></tr>
+  <tr class="tot"><td>All</td><td class="n">408</td><td class="n">900</td><td class="n">45.3%</td><td class="n"></td><td class="n"></td></tr></table>
+  <p><b>Chat contains best</b> (60.1%). Digital self-service is the fastest per contact (~2.4 min) because it resolves less: 254 of its 368 contacts were not contained. So compare channels on cost to serve, not raw speed.</p>
+  <p>The last column divides the average handle time by the containment rate. It flatters digital: an uncontained digital contact usually comes back through another channel, and that second contact is not counted here.</p>
+  <div class="sys">These are the contact object's own Channel values. The separate IVR and live Call objects are in "What is the IVR doing for us?".</div>${PERIOD}</div>`},
+ {kw:["ivr","warm transfer","phone","front door","live call","transfer"],
+  next:"Which channel resolves claims best?",
+  call:()=>pql("IVR sessions and warm transfers to a live call",`TABLE(\n  COUNT_TABLE("ivr"),\n  SUM(CASE WHEN "ivr"."Contained" = 'Yes' THEN 1 ELSE 0 END),\n  COUNT_TABLE("call"),\n  SUM(CASE WHEN "call"."Contained" = 'Yes' THEN 1 ELSE 0 END))`,[{ivrSessions:120,ivrContained:0,calls:50,callsContained:44}]),
+  html:()=>`<div class="acard"><h3>What the IVR is doing for us ${TAG.M}</h3>
+  <ul><li><b>120 of the 1,000 claims</b> (12%) touch the IVR. It authenticates and routes; it never resolves a claim on its own (0% contained, by design). Average time in the IVR is about 2.4 minutes.</li>
+  <li><b>50 of those 120</b> (41.7%) are warm-transferred to a live agent call, and the call resolves <b>88%</b> of them (44 of 50) in about 9–11 minutes.</li>
+  <li>The other 70 go to chat or end in the IVR. By design that is 30 to instant chat, 20 to delayed chat and 20 failed authentication or abandoned ${TAG.T}.</li></ul>
+  <p>The live call reached through the IVR contains far better (88%) than first contacts on the Call channel of the contact object (50.9%). The agent starts with the IVR's findings: "Agent Reviewed IVR Findings" is a step in every live call.</p>
+  <div class="sys">The IVR and Call objects were added on 23 Dec 2026. FCR, Inquiry Volume and Inquiry Resolution Time do not count IVR or Call first touches yet.</div>${PERIOD}</div>`},
+ {kw:["handle time","aht","csat","nps","satisf","promoter","abandon","experience"],
+  next:"First contact resolution and escalation",
+  call:()=>kpi("Customer-experience KPIs",["Average Handle Time","Customer Satisfaction","Net Promoter Score","Abandon Rate","Occupancy Rate (Proxy)"],[{aht:"6.87 min",csat:"2.96 / 5",nps:"-3.66 (355 answers)",abandon:"9.68% (92 of 950)",occupancy:"83.90%"}]),
+  html:()=>`<div class="acard"><h3>Handle time, satisfaction and NPS ${TAG.E}</h3>
+  <table class="t"><tr><th>KPI</th><th class="n">Value</th><th>Basis</th></tr>
+  <tr><td>Average Handle Time</td><td class="n">6.87 min</td><td>Average over contacts</td></tr>
+  <tr><td>Customer Satisfaction (CSAT)</td><td class="n">2.96 / 5</td><td>Average score</td></tr>
+  <tr><td>Net Promoter Score</td><td class="n">−3.66</td><td>355 survey answers</td></tr>
+  <tr><td>Abandon Rate</td><td class="n">9.68%</td><td>92 of 950 contacts abandoned in the queue at least once</td></tr>
+  <tr><td>Occupancy Rate (proxy)</td><td class="n">83.9%</td><td>Average agent occupancy on Call and Chat</td></tr></table>
+  <p>CSAT below 3 and a negative NPS come mostly from claims that needed a second contact: in the data, a contact that is not contained pulls CSAT down sharply.</p>
+  ${PRE_IVR}${PERIOD}</div>`},
+ {kw:["first contact","fcr","escalat","touches","repeat contact","second contact","second touch","come back"],
+  next:"Self-service performance",
+  call:()=>kpi("Resolution KPIs",["First Contact Resolution","Escalation Rate","Touches per Dispute","Inquiry Volume"],[{fcr:"25.26% (240 of 950)",escalation:"71.00%",touches:"1.61",inquiries:"1,660 (950 + 710)"}]),
+  html:()=>`<div class="acard"><h3>First contact resolution and escalation ${TAG.E}</h3>
+  <ul><li><b>First Contact Resolution: 25.3%</b> (240 of 950 claims with a contact).</li>
+  <li><b>Escalation Rate: 71%</b>: 710 claims needed a second, follow-up contact.</li>
+  <li><b>Touches per Dispute: 1.61</b> (1,660 inquiries for 1,000 claims).</li></ul>
+  <p>Repeat contact is the biggest experience issue in this model. The AI agent now runs fast checks in parallel with the slower follow-up contact: 260 "AI Follow-Up Identity Check" events sit on both the AI agent's lane and the contact lane ${TAG.M}. They are pre-fetches for the agent; the person still does their own check.</p>
+  <div class="sys">The build brief's design range is 71–75% escalation and 1.6–1.75 touches ${TAG.T}.</div>${PRE_IVR}${PERIOD}</div>`},
+ {kw:["self-service","self service","deflection","adoption","profile","data accuracy","maintenance","in-app","accuracy of response"],
+  next:"Where are our biggest gaps?",
+  call:()=>kpi("Self-service and accuracy KPIs",["Self-Service Deflection Rate","Self-Service Adoption Rate","Profile Update Success Rate","Data Accuracy Rate","Maintenance Request TAT","Accuracy of Response"],[{deflection:"12.21%",adoption:"51.30%",profileSuccess:"84.34%",dataAccuracy:"88.70%",maintenanceTat:"13.73 h",accuracy:"84.42%"}]),
+  html:()=>`<div class="acard"><h3>Self-service performance ${TAG.E}</h3>
+  <table class="t"><tr><th>KPI</th><th class="n">Value</th><th>Basis</th></tr>
+  <tr><td>Self-Service Deflection Rate</td><td class="n">12.2%</td><td>116 of 950 contacts contained in digital self-service</td></tr>
+  <tr><td>Self-Service Adoption Rate</td><td class="n">51.3%</td><td>513 of 1,000 customers updated their profile in-app</td></tr>
+  <tr><td>Profile Update Success Rate</td><td class="n">84.3%</td><td>700 of 830 completed updates without a failure</td></tr>
+  <tr><td>Data Accuracy Rate</td><td class="n">88.7%</td><td>887 of 1,000 customers with accurate contact data</td></tr>
+  <tr><td>Maintenance Request TAT</td><td class="n">13.73 h</td><td>Profile Update Requested to Completed</td></tr>
+  <tr><td>Accuracy of Response</td><td class="n">84.4%</td><td>802 of 950 contacts</td></tr></table>
+  <p>Customers adopt the app (51%) but it deflects few fraud contacts (12%). Self-service handles profile changes well; it does not finish a fraud claim.</p>${PRE_IVR}${PERIOD}</div>`},
+ {kw:["ai","agent","confidence","draft","approval rate","coverage","investigation agent"],
+  next:"What could be automated?",
+  call:()=>pql("AI agent runs and confidence",`TABLE("ai_agent_run"."AgentName", COUNT_TABLE("ai_agent_run"), AVG("ai_agent_run"."Confidence"))`,[{agent:"Fraud Claim Investigation Agent",runs:470,avgConfidence:0.82,reAnalysisChecks:60}]),
+  html:()=>`<div class="acard"><h3>How much AI is touching ${TAG.M}</h3>
+  <ul><li><b>470 of 1,000 claims</b> (47%) have a run of the Fraud Claim Investigation Agent. Average stated confidence is <b>0.82</b>. Its autonomy level is "Drafts only" on every run.</li>
+  <li>People rejected <b>60</b> drafts; each got an "AI Re-Analysis Check". That leaves 410 approved, an approval rate of <b>87.2%</b> ${TAG.D}. The 9 Dec KPI showed the same 87.23% ${TAG.E}.</li>
+  <li>260 "AI Follow-Up Identity Check" events are shared with the contact lane: the AI pre-fetches while the follow-up contact runs.</li></ul>
+  <p>Every AI decision is a draft that a person approves or rejects. The model shows AI as agent-addressable and human-approved, never autonomous.</p>${PERIOD}</div>`},
+ {kw:["automat","auto-close","autonomous","straight-through","rule-based","without a person","no human"],
+  next:"How much is AI touching?",
+  call:()=>pql("Automation candidates by outcome",`TABLE("fraud_claim"."Outcome", COUNT_TABLE("fraud_claim"))`,[{outcome:"No fraud",claims:100,candidate:"Rule-based auto-close"},{outcome:"Fraud confirmed",claims:830,candidate:"AI draft, person approves"},{outcome:"Fraud confirmed on review",claims:20,candidate:"Person"},{outcome:"Genuine – customer confirmed",claims:50,candidate:"Closed by the customer's reply"}]),
+  html:()=>`<div class="acard"><h3>What could be automated ${TAG.M}</h3>
+  <table class="t"><tr><th>Outcome</th><th class="n">Claims</th><th>Realistic automation</th></tr>
+  <tr><td>No fraud</td><td class="n">100 (10%)</td><td class="ok">Rule-based auto-close candidates</td></tr>
+  <tr><td>Fraud confirmed</td><td class="n">830 (83%)</td><td>Agent-addressable: AI drafts, a person approves</td></tr>
+  <tr><td>Fraud confirmed on review</td><td class="n">20 (2%)</td><td>A person: the first view was overturned</td></tr>
+  <tr><td>Genuine – customer confirmed</td><td class="n">50 (5%)</td><td>Already closes on the customer's own reply</td></tr></table>
+  <p>The 830 "Fraud confirmed" claims are not full-automation candidates, whatever the AI's confidence: a person approves every decision that moves money or closes a claim. The honest automation case is the drafting and desktop work, not the decision.</p>
+  <p>On the desktop side, credit posting takes 950 Task Mining sessions of 8.34 minutes each, about 132 hours ${TAG.D}, with 1.10 re-keys per session ${TAG.E}.</p>${PERIOD}</div>`},
+ {kw:["reg e","provisional","regulation","45 days","merchant response","chargeback","credit back"],
+  next:"Complaints and redress",
+  call:()=>kpi("Reg E timing",["Days to Provisional Credit"],[{avgDays:"2.26",maxDays:"4.18",merchantResponseHours:"316–780 (live, 28 Dec)"}]),
+  html:()=>`<div class="acard"><h3>Reg E and provisional credit</h3>
+  <ul><li><b>Days to provisional credit: 2.26 on average, 4.18 at most</b>, from the customer's "Not me" reply to the credit ${TAG.E}. Every claim in the period was inside the 10-business-day Reg E limit.</li>
+  <li>The merchant response arrives <b>316–780 hours</b> (13–33 days) after the claim opens ${TAG.M}, in line with card-network chargeback timelines. So the investigation almost always runs past 10 business days, and a provisional credit is needed.</li>
+  <li>Reg E applies to debit cards on checking accounts. Credit-card claims follow Reg Z; the account's RegulationClock attribute tells them apart.</li></ul>
+  ${PERIOD}</div>`},
+ {kw:["resolution time","how long","cycle time","end to end","days to close","time to close"],
+  next:"Reg E and provisional credit",
+  html:()=>`<div class="acard"><h3>Claim resolution time</h3>
+  <p>The last measurement was <b>169.3 hours</b> from the flagged transaction to claim closed ${TAG.E}. That figure is out of date: on 28 Dec the merchant response was corrected to arrive 316–780 hours after the claim opens ${TAG.M}, which makes claims much longer.</p>
+  <p>I won't give a current number until the Claim Resolution Time KPI is queried again.</p>${PERIOD}</div>`},
+ {kw:["complaint","redress","upheld","overturned","regulatory"],
+  next:"Offboarding and retention",
+  call:()=>kpi("Complaint KPIs",["Complaint Resolution Time","Upheld vs Overturned Ratio","Regulatory Complaint Volume","Cost of Redress (Total)","Cost of Redress (Per Complaint)"],[{complaints:60,resolutionDays:"5.45",upheld:40,overturned:20,regulatory:14,redressTotal:"$1,775",perComplaint:"$29.58"}]),
+  html:()=>`<div class="acard"><h3>Complaints and redress ${TAG.E}</h3>
+  <ul><li><b>60 complaints</b> about a claim decision, resolved in <b>5.45 days</b> on average.</li>
+  <li><b>40 upheld</b> (the bank's decision stood) and <b>20 overturned</b>: a 2 : 1 ratio.</li>
+  <li><b>14</b> were regulatory complaints.</li>
+  <li>Cost of redress: <b>$1,775</b> in total, $29.58 per complaint, all of it on the 20 overturned decisions. The $1,775 was checked again on 15 Dec.</li></ul>
+  <div class="sys">These are historical, closed-claim amounts, not open exposure.</div>${PERIOD}</div>`},
+ {kw:["offboard","closure","retention","close account","close their account","settlement","save rate"],
+  next:"Where are our biggest gaps?",
+  call:()=>kpi("Offboarding KPIs",["Offboarding Cycle Time","Retention Save Rate","Account Closure Accuracy","Final Settlement Time"],[{closureRequests:50,saved:20,closed:30,offboardingDays:"9.40",closureAccuracy:"86.67%",finalSettlementDays:"5.73"}]),
+  html:()=>`<div class="acard"><h3>Offboarding and retention ${TAG.E}</h3>
+  <ul><li><b>50 customers</b> asked to close their account after a fraud claim. A retention offer kept <b>20</b> of them: a <b>40%</b> save rate.</li>
+  <li>The other 30 closures took <b>9.40 days</b> from request to final settlement; final settlement alone took <b>5.73 days</b>.</li>
+  <li>Account Closure Accuracy: <b>86.7%</b> (26 of 30). With only 30 closures, that figure moves a lot from sample to sample.</li></ul>${PERIOD}</div>`},
+ {kw:["task mining","desktop","re-key","rekey","keystroke","swivel","manual effort","posting effort","credit posting"],
+  next:"What could be automated?",
+  call:()=>kpi("Task Mining KPIs",["Task Mining Session Minutes","Task Mining Re-Keys per Session"],[{sessions:950,avgMinutes:"8.34",reKeysPerSession:"1.10"}]),
+  html:()=>`<div class="acard"><h3>Task Mining on credit posting ${TAG.E}</h3>
+  <p><b>950 desktop sessions</b>, one for each provisional credit, of <b>8.34 minutes</b> on average, with <b>1.10 re-keys</b> per session. That is about 132 hours of desktop work ${TAG.D}.</p>
+  <p>Each session has 8 steps across the core-banking system, the dispute &amp; claims system and Excel: open the claim, check the amount, paste the account number, paste the amount and pick the reason code, submit and wait for confirmation, draft the notice, re-key the amount and date into the notice, paste the confirmation into the claim notes.</p>
+  <p>Rework and Task Mining together come to 240.8 hours in the Opportunity Deep Dive (checked on 15 Dec).</p>${PERIOD}</div>`},
+ {kw:["workload","capacity","occupancy","inquir","staff","headcount","arrival","busy","volume"],
+  next:"Handle time, CSAT and NPS",
+  call:()=>kpi("Workload KPIs",["Inquiry Volume","Inquiry Resolution Time per Touch","Inquiry Time to Final Answer","Occupancy Rate (Proxy)"],[{inquiries:"1,660",perTouch:"14.39 min",toFinalAnswer:"20.02 h",occupancy:"83.90%"}]),
+  html:()=>`<div class="acard"><h3>Workload and capacity ${TAG.E}</h3>
+  <ul><li><b>1,660 inquiries</b> for 1,000 claims: 950 first contacts and 710 follow-ups.</li>
+  <li>Each touch takes <b>14.39 minutes</b> from start to end. From the first contact to the customer's final answer takes <b>20.02 hours</b>.</li>
+  <li>Agent occupancy (proxy) is <b>83.9%</b>.</li>
+  <li>Claims arrive at 3.73 per business day (Mon–Fri), the measured input to the Claim Simulation.</li></ul>
+  <div class="sys">The simulation's $45 per hour labour rate is an assumption ${TAG.A}.</div>${PRE_IVR}${PERIOD}</div>`},
+ {kw:["merchant","online retail","category","card-not-present"],
+  next:"Claims by risk tier and outcome",
+  html:()=>`<div class="acard"><h3>Merchant category and risk ${TAG.T}</h3>
+  <p>By design, Online Retail (card-not-present) transactions lean towards High and Medium risk tiers rather than Low. That pattern passed the data checks on 8 Dec.</p>
+  <p>I don't have a fresh count of claims by merchant category in the current data, so I won't quote one.</p>${PERIOD}</div>`},
+ {kw:["gap","improve","opportunit","priorit","biggest","focus","benchmark","industry","fix first"],
+  next:"First contact resolution and escalation",
+  html:()=>`<div class="acard"><h3>Biggest gaps</h3>
+  <p>No industry benchmarks are loaded in this model, so these are internal gaps, largest first:</p><ol>
+  <li><b>Repeat contact.</b> 71% of claims need a second contact and First Contact Resolution is 25.3% ${TAG.E}. This drives the low CSAT (2.96) and the negative NPS (−3.66).</li>
+  <li><b>Digital self-service doesn't finish fraud claims.</b> It contains 31.0% of its contacts, against 60.1% for chat ${TAG.M}.</li>
+  <li><b>Desktop work on credit posting.</b> 950 sessions, about 132 hours ${TAG.D}, with 1.10 re-keys per session ${TAG.E}.</li>
+  <li><b>Rejected AI drafts.</b> 60 of 470 (12.8%) needed a re-analysis and a person's rework ${TAG.M}.</li>
+  <li><b>Handoff quality.</b> The IVR hands 70 of its 120 sessions to chat or loses them; only the warm transfer to a live call resolves well (88%) ${TAG.M}.</li></ol>
+  <div class="sys">The gaps overlap on some claims, so their effects must not be added together.</div>${PERIOD}</div>`},
+ {kw:["new","changed","latest","what's new","update to the model","recent"],
+  next:"What is the IVR doing for us?",
+  html:()=>`<div class="acard"><h3>What changed in the model ${TAG.M}</h3><ul>
+  <li><b>23 Dec:</b> two new objects. The IVR is the phone front door (authenticate and route), and the live Call is reached only through the IVR's warm transfer.</li>
+  <li><b>28 Dec, checked live:</b> merchant-response timing now spans 316–780 hours from claim opened (the old 12–72 hours was a bug).</li>
+  <li><b>28 Dec, checked live:</b> the AI agent's lane shares a real step with the contact lane: 260 "AI Follow-Up Identity Check" events on both.</li>
+  <li><b>28 Dec, checked live:</b> a new "AI Re-Analysis Check" step on the 60 claims where a person rejected the AI's draft.</li></ul>
+  <p>The model now has 11 objects, 97 event types and 18 process variants.</p></div>`},
+ {kw:["salesforce","connected","integrat","system","fis","tsys","actimize","cxone","which systems"],
+  next:"What changed in the model?",
+  html:()=>`<div class="acard"><h3>Systems in the fraud journey</h3>
+  <p>The journey runs across 11 systems of record: Salesforce FSC (customer), FIS (core banking and debit), TSYS (credit cards), NICE Actimize (fraud cases), NICE CXone and AWS Connect (contact centre and IVR), Visa Resolve Online and Mastercom (card-network disputes), Databricks and Snowflake (data platforms), Celonis Task Mining (desktop work) and the AI agent platform.</p>
+  <p>Celonis brings them into one model with Fraud Claim at the centre, so a claim can be followed from the fraud alert to the final settlement in one place.</p></div>`},
+ {kw:["whatsapp","email channel","fraud loss","loss amount","write-off","write off","recovery","model score","social"],
+  html:()=>`<div class="acard"><h3>Not in this model ${TAG.O}</h3><p>WhatsApp and email channels are planned but not built. Fraud losses, write-offs, chargeback recovery amounts and the fraud-scoring model's scores are not in the data, so I won't estimate them.</p></div>`},
+ {kw:["who are you","what can you do","help","what is this","about you"],
+  html:()=>`<div class="acard"><h3>What I can do</h3><p><b>Analyse:</b> claim outcomes, channels and containment, the IVR, handle time and satisfaction, repeat contact, self-service, AI involvement, automation potential, Reg E timing, complaints, offboarding, Task Mining, workload.</p>
+  <p><b>Act, with your approval:</b> summarise today's open claims and blockers, recommend the next action, prepare provisional credits for supervisor approval, reassign investigations and send proactive customer updates.</p>
+  <p>Every answer carries a provenance tag. Hover over a tag to see what it means. The Shared tab lists my rules and the Activity tab lists the query behind each answer.</p></div>`}
+];
+
+/* =====================================================================
+   INTENT ROUTING
+   ===================================================================== */
+const hasKw=(t,k)=>new RegExp("(^|[^a-z])"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).test(t);
+function reply(text){
+  const t=text.toLowerCase();
+  const target=/vulnerable|three times|3 times|third contact|repeat.?contact|status update|callback|10433/.test(t)?"b3"
+    :/reject|senior investigator|re-?analysis|10388/.test(t)?"b2"
+    :/provisional|reg e|credits?\b|posting|10412|10419|10427/.test(t)?"b1":null;
+  const isGo=/\b(proceed|go ahead|approve|approved|execute|do it|run it)\b|^yes\b/.test(t);
+  const isRec=/(suggest|recommend|what action|what should|next best|next step|what (do|can) (we|i) do)/.test(t);
+  const isB2=/(assign|route|reassign|escalate|hand)[^.]*(draft|investigat|reject)/.test(t);
+  const isB3=/(send|proactive|update|call back|callback)[^.]*(customer|status|update)|vulnerable/.test(t)&&target==="b3";
+  const isSup=/(supervisor|approval status|been posted|posted yet)/.test(t);
+  const isSum=/(today|open claims|summar|blocking|blocked|at risk right now)/.test(t);
+
+  if(isGo){
+    const k=target||S.pending||(!S.done.b1?"b1":(!S.done.b2?"b2":(!S.done.b3?"b3":null)));
+    if(!k){agentSay(`<div class="acard"><p>All three of today's blockers are already handled. Nothing is waiting for an action from me.</p></div>`,"Nothing waiting");return;}
+    if(S.done[k]){agentSay(`<div class="acard"><p>That one is already done. Ask me for today's open claims to see what is left.</p></div>`,"Already done",null,"Summarize today's open claims");return;}
+    if(k==="b1"&&!S.seenRec){evidenceCalls(); S.seenRec=true;}
+    runExec(k); return;
+  }
+  if(isB2){S.pending="b2"; pql("The rejected draft on FC-26-10388",`FILTER "fraud_claim"."ClaimId" = 'FC-26-10388';\nTABLE("ai_agent_run"."Confidence", "fraud_claim"."RiskTier", "card_transaction"."MerchantCategory")`,[{confidence:0.61,riskTier:"High",merchantCategory:"Online Retail",decision:"Decision Rejected",then:"AI Re-Analysis Check"}]); pushFn(()=>secCard("b2"),"Recommended action: assign the rejected draft"); return;}
+  if(isB3){S.pending="b3"; pql("Today's contacts for FC-26-10433",`FILTER "fraud_claim"."ClaimId" = 'FC-26-10433';\nTABLE("customer"."VulnerableCustomer", "customer"."PreferredChannel", COUNT_TABLE("customer_contact"), COUNT_TABLE("ivr"))`,[{vulnerable:"Yes",preferredChannel:"Digital",contactsToday:3,ivrSessions:1}]); pushFn(()=>secCard("b3"),"Recommended action: update the customer"); return;}
+  if(isRec){
+    if(target==="b2"||target==="b3"){S.pending=target; pushFn(()=>secCard(target),"Recommended action"); return;}
+    if(S.done.b1){const k=!S.done.b2?"b2":(!S.done.b3?"b3":null);
+      if(!k){agentSay(`<div class="acard"><p>Everything blocking today is handled. I suggest a look at the period: ask "Where are our biggest gaps?"</p></div>`,"Nothing blocking today",null,"Where are our biggest gaps?");return;}
+      S.pending=k; pushFn(()=>secCard(k),"Recommended action"); return;}
+    S.pending="b1"; S.seenRec=true; evidenceCalls();
+    pushFn(recCard,"Recommended next action: prepare the 3 credits",SCRIPT[2]); return;
+  }
+  if(isSup){
+    const h=!S.done.b1?`<p>Nothing is waiting for the ${esc(CFG.supervisor)} yet. An approval request goes out once the 3 provisional credits are prepared.</p>`
+      :S.returned?`<p class="warn">The ${esc(CFG.supervisor)} returned the batch. Nothing was posted.</p>`
+      :!S.posted?`<p>The batch of 3 credits (${usd(B1_TOTAL)}) is with the ${esc(CFG.supervisor)}. Open <b>${esc(CFG.supervisor)}</b> in the chat list to review and approve.</p>`
+      :`<p class="ok">✓ The ${esc(CFG.supervisor)} approved the batch and the credits posted in FIS at ${esc(S.postTime)} ET.</p>`;
+    agentSay(`<div class="acard">${h}<div class="sys">I never post money myself; a person approves first.</div></div>`,"Approval status"); return;
+  }
+  if(isSum){
+    S.sumShown=true;
+    pql("Open claims by risk tier and stage (today)",`FILTER "fraud_claim"."Status" = 'Open';\nTABLE("fraud_claim"."RiskTier", "fraud_claim"."CurrentStage", COUNT_TABLE("fraud_claim"))`,tiersNow().map(r=>({tier:r.tier,open:r.open,contact:r.contact,investigation:r.invest,merchant:r.merchant,ready:r.ready,blocked:r.blocked})));
+    pql("Debit claims past day 5 without a provisional credit",`FILTER "account"."RegulationClock" = 'Reg E (debit)'\n  AND "fraud_claim"."Status" = 'Open'\n  AND PROCESS EQUALS 'Customer Replied ''Not Me''' TO NOT 'Provisional Credit Posted';\nTABLE("fraud_claim"."ClaimId", "card_transaction"."Amount")`,B1_CLAIMS.map(c=>({claim:c.id,amount:usd(c.amt)})));
+    push("agent",summaryCard(),"Open claims: "+counts().blocked+" blocked",S.done.b1?"What action do you suggest?":SCRIPT[1]); return;
+  }
+  let best=null,score=0;
+  KB.forEach(e=>{let s=0; e.kw.forEach(k=>{if(hasKw(t,k)) s+=k.length;}); if(s>score){score=s;best=e;}});
+  if(best){best.call&&best.call(); push("agent",best.html(),plainOf(best.html()),best.next); return;}
+  agentSay(`<div class="acard"><h3>I don't have that in the current data</h3><p>I only answer from the measured data, so I won't guess. Try: today's open claims, what action I suggest, outcomes by risk tier, channels and containment, the IVR, handle time and CSAT, repeat contact, self-service, AI involvement, automation, Reg E, complaints, offboarding, Task Mining or workload.</p></div>`,"Not in the snapshot");
+}
+function evidenceCalls(){
+  pql("Notice date on the 3 claims after the IVR → chat handoff",`FILTER "fraud_claim"."ClaimId" IN ('FC-26-10412','FC-26-10419','FC-26-10427');\nTABLE("fraud_claim"."ClaimId", "ivr"."HandleTimeMinutes", "fraud_claim"."CustomerNoticeDate")`,B1_CLAIMS.map(c=>({claim:c.id,route:"IVR → delayed chat",noticeDate:"(empty)"})));
+  kpi("Period baseline for provisional credit and posting effort",["Days to Provisional Credit","Task Mining Session Minutes","Task Mining Re-Keys per Session","Escalation Rate"],[{avgDays:"2.26",maxDays:"4.18",sessionMinutes:"8.34",reKeys:"1.10",escalation:"71%"}]);
+}
+function plainOf(h){const d=document.createElement("div"); d.innerHTML=h; const t=d.querySelector("h3"); return t?t.textContent.replace(new RegExp(Object.values(TAGDEF).map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g"),"").trim():"";}
+function agentSay(html,plain,_x,next){push("agent",html,plain,next);}
+
+/* =====================================================================
+   SEND / UI
+   ===================================================================== */
+function send(text){
+  text=(text||"").trim(); if(!text||S.busy) return;
+  tick(2);
+  push("user",esc(text));
+  S.busy=true; render(); scrollEnd();
+  setTimeout(()=>{
+    S.busy=false;
+    reply(text);
+    render(); scrollEnd();
+  },900+Math.random()*350);
+}
+function nextPrompt(){
+  if(!S.sumShown) return SCRIPT[0];
+  if(!S.done.b1 && !S.running && !S.seenRec) return SCRIPT[1];
+  if(!S.done.b1 && S.running!=="b1") return SCRIPT[2];
+  if(!S.done.b2 && S.running!=="b2") return SCRIPT[3];
+  if(!S.done.b3 && S.running!=="b3") return SCRIPT[4];
+  return S.persona==="cc"?"Which channel resolves claims best?":"How much of our claim work could AI take on?";
+}
+function scrollEnd(){const sc=$("scroll"); if(sc) sc.scrollTop=sc.scrollHeight;}
+
+const I={
+ back:'<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ fwd:'<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ gear:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ activity:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ chat:'<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/>',
+ teams:'<circle cx="12" cy="7.5" r="3.4" fill="currentColor"/><circle cx="5" cy="9" r="2.4" fill="currentColor"/><circle cx="19" cy="9" r="2.4" fill="currentColor"/><path d="M5.5 20c0-3.6 2.8-6 6.5-6s6.5 2.4 6.5 6z" fill="currentColor"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ calls:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="currentColor"/>',
+ files:'<path d="M2 6a2 2 0 0 1 2-2h5l2 2.5h9a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="currentColor"/>',
+ filter:'<path d="M3 5h18l-7 8.5V20l-4-2v-4.5z" fill="currentColor"/>',
+ compose:'<path d="M5 20h14M16.5 4.5a2 2 0 0 1 2.8 2.8L9 17.5l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ video:'<rect x="2" y="6" width="13" height="12" rx="2.5" fill="currentColor"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="currentColor"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="currentColor"/>',
+ more:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
+ send:'<path d="M3 20l18-8L3 4l2 8zM5 12h8" fill="currentColor" stroke="currentColor" stroke-width="1"/>',
+ fmt:'<path d="M5 20h14M8 16l4-11 4 11M9.5 12h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ wrench:'<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="2"/>',
+ chev:'<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+const ic=(n,s)=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 24 24">${I[n]}</svg>`;
+
+function renderChrome(){
+  const p=PERSONAS[S.persona];
+  $("topbar").innerHTML=`<div class="nav"><span>${ic("back")}</span><span>${ic("fwd")}</span></div>
+  <div class="search">${ic("search",18)}<span>Search (Ctrl+E)</span></div>
+  <div class="top-r"><label class="persona">Viewing as <select id="persona">${Object.entries(PERSONAS).map(([k,v])=>`<option value="${k}" ${k===S.persona?"selected":""}>${esc(v.name)}</option>`).join("")}</select></label>
+  <button class="restart" id="restart" title="Reset the conversation">↺ Reset</button>${ic("gear",22)}<div class="me" title="${esc(p.name)}">${esc(p.ini)}</div></div>`;
+  const r=(l,n,on)=>`<div class="${on?"on":""}">${ic(n,22)}<span>${l}</span></div>`;
+  $("rail").innerHTML=r("Activity","activity")+r("Chat","chat",true)+r("Teams","teams")+r("Calendar","cal")+r("Calls","calls")+r("Files","files");
+  $("restart").onclick=()=>location.reload();
+  $("persona").onchange=e=>{S.persona=e.target.value; S.draft=undefined; renderChrome(); render();};
+}
+function renderList(){
+  const sel=S.view;
+  const sp=S.done.b1?(S.posted?"Approved · 3 credits posted":S.returned?"Returned the credit batch":"Approval requested: 3 Reg E credits"):"Keep me posted on the Reg E queue";
+  $("list").innerHTML=`<div class="list-h"><h2>Chat</h2><div class="ic">${ic("filter",18)}${ic("compose",18)}</div></div>
+  <div class="chips0"><span class="on">All</span><span>Unread</span><span>Meetings</span></div>
+  <div class="sec">Pinned</div>
+  <div class="item click ${sel==="agent"?"sel":""}" data-go="agent"><div class="av agent">CP<span class="dot"></span></div><div class="meta"><div class="r1"><span>Fraud CX Co-Pilot</span><time>${esc(S.previewTime)}</time></div><div class="r2">${esc(S.preview)}</div></div></div>
+  <div class="sec">Recent</div>
+  <div class="item ${S.done.b1?"click":""} ${sel==="sup"?"sel":""} ${S.supUnread?"unread":""}" ${S.done.b1?'data-go="sup"':""}><div class="av c1">FS</div><div class="meta"><div class="r1"><span>${esc(CFG.supervisor)}${S.supUnread?'<span class="badge">1</span>':""}</span><time>${S.done.b1?S.reqTime:"11:40"}</time></div><div class="r2">${esc(sp)}</div></div></div>
+  <div class="item"><div class="av c2">IN</div><div class="meta"><div class="r1"><span>Investigations team</span><time>${S.done.b2?fmtT(S.clock):"13:22"}</time></div><div class="r2">${S.done.b2?"FC-26-10388 picked up by Investigator 02":"Rejected draft on FC-26-10388, merchant shows delivery"}</div></div></div>
+  <div class="item"><div class="av c4">CC</div><div class="meta"><div class="r1"><span>Contact centre floor</span><time>${S.done.b3?fmtT(S.clock):"13:58"}</time></div><div class="r2">${S.done.b3?"Customer ••7702 updated, callback 15:30":"Chat queue at 22 min for one vulnerable customer"}</div></div></div>
+  <div class="item"><div class="av c3">PM</div><div class="meta"><div class="r1"><span>Process Mining Hub</span><time>Mon</time></div><div class="r2">IVR and Call objects added to the fraud model</div></div></div>`;
+  document.querySelectorAll("[data-go]").forEach(el=>el.onclick=()=>{S.view=el.dataset.go; if(S.view==="sup") S.supUnread=0; S.tab="chat"; render(); if(S.view==="agent") scrollEnd();});
+}
+function nextChip(n){return n?`<div class="nextq">Suggested next <span class="chip" data-chip="${esc(n)}">${esc(n)}</span></div>`:"";}
+function chatHTML(){
+  let h=`<div class="day">Today · ${esc(CFG.replayDate)}</div>`;
+  const u=PERSONAS[S.persona];
+  S.msgs.forEach((m,idx)=>{
+    if(m.role==="user") h+=`<div class="msg me-msg"><div class="body-c"><div class="meta2"><b>You</b><span>${m.time}</span></div><div class="bubble">${m.html}</div></div><div class="av" style="background:#464775">${esc(u.ini)}</div></div>`;
+    else h+=`<div class="msg"><div class="av agent">CP</div><div class="body-c"><div class="meta2"><b>Fraud CX Co-Pilot</b><span>${m.time}</span></div>${m.fn?m.fn():m.html}${idx===S.msgs.length-1?nextChip(m.next):""}</div></div>`;
+  });
+  if(S.busy) h+=`<div class="msg"><div class="av agent">CP</div><div class="body-c"><div class="typing"><i></i><i></i><i></i></div></div></div>`;
+  return h;
+}
+function suggHTML(){
+  const ana=S.persona==="cc"
+   ?["Which channel resolves claims best?","What is the IVR doing for us?","Handle time, CSAT and NPS","First contact resolution and escalation","Self-service performance","Workload and capacity","Where are our biggest gaps?"]
+   :["Claims by risk tier and outcome","How much is AI touching?","What could be automated?","Reg E and provisional credit","Complaints and redress","Task Mining on credit posting","Where are our biggest gaps?"];
+  const act=["Summarize today's open claims","What action do you suggest?","Proceed – prepare the 3 credits","Assign the rejected draft","Update the repeat-contact customer","Supervisor approval status"];
+  const actText={"Proceed – prepare the 3 credits":SCRIPT[2],"Assign the rejected draft":SCRIPT[3],"Update the repeat-contact customer":SCRIPT[4]};
+  return `<div class="sugg"><div class="row"><span class="lab">ANALYSE</span>${ana.map(s=>`<span class="chip" data-chip="${esc(s)}">${esc(s)}</span>`).join("")}</div>
+  <div class="row"><span class="lab">ACT</span>${act.map(s=>`<span class="chip act" data-chip="${esc(actText[s]||s)}">${esc(s)}</span>`).join("")}</div></div>`;
+}
+function sharedHTML(){
+  const leg=Object.keys(TAGDEF).map(k=>`<tr><td>${TAG[k]}</td><td>${esc(TAGDEF[k][1])}</td></tr>`).join("");
+  return `<div class="pane"><div class="pcard"><h3>About this co-pilot</h3>
+  <p>The Fraud CX Co-Pilot works on the card-fraud customer-service journey in Celonis Process Intelligence: the fraud alert, the customer's contacts (self-service, IVR, chat, call), the AI investigation run, the provisional credit and its desktop work, complaints and offboarding. It answers questions about where the journey loses time and customer trust, and prepares actions that a person approves.</p>
+  <div class="fields"><div><div class="k">Autonomy</div><div class="v">Acts only after approval</div></div><div><div class="k">Money and decisions</div><div class="v">Never; people approve</div></div><div><div class="k">Data refreshed</div><div class="v">${esc(CFG.snapshot)}</div></div><div><div class="k">Owner</div><div class="v">Fraud Operations lead</div></div></div></div>
+  <div class="pcard"><h3>What it does</h3><dl class="instr">
+  <dt>Detect</dt><dd>Watches open claims against the Reg E clock, repeat contacts and AI drafts that people rejected.</dd>
+  <dt>Diagnose</dt><dd>Links the problem to its cause across objects: the IVR handoff, the contact history, the AI run, the credit-posting queue.</dd>
+  <dt>Recommend</dt><dd>Proposes the next action with a forecast. Recommendations come from rules on the data, not from a trained model.</dd>
+  <dt>Act with approval</dt><dd>After you approve: restores claim data, has the Credit Posting Agent prepare adjustments, reassigns investigations, sends proactive updates and books callbacks. Credits post only after the ${esc(CFG.supervisor)} approves.</dd>
+  <dt>Refuse to guess</dt><dd>If a number is not in the data, it says so instead of estimating one.</dd></dl></div>
+  <div class="pcard"><h3>Provenance tags</h3><table class="t">${leg}</table></div>
+  <div class="pcard"><h3>The model behind it</h3>
+  <p>Package "Customer Service - Frauds" (<code>${PKG}</code>), perspective <code>${PERSP}</code>, knowledge model <code>${KM}</code> with 34 KPIs. 11 objects with Fraud Claim at the centre: Card Transaction, Card, Account, Customer, Fraud Alert, Customer Contact, IVR, Call, AI Agent Run, Task Mining Credit Posting. 1,000 claims, 97 event types, 18 process variants.</p>
+  <p>Other assets in the package: 1. Process Explorer, 2. Operations Overview, 3 / 3.a–3.c agent reports, 4–5 claim as-is and to-be BPMN, 6. Claim Simulation, 7. Co Pilot Agent (the board this page is meant for), 8. Executive Control Tower, 9 / 9.b Operate &amp; Observe, 10. Opportunity Deep Dive.</p></div>
+  <div class="pcard"><h3>Data notes</h3><ul>
+  <li>Contact KPIs (AHT, CSAT, NPS, FCR, abandon, occupancy, self-service, inquiry volume and time) were measured on 9 Dec, before the IVR and Call objects existed. They are not re-queried here.</li>
+  <li>FCR, Inquiry Volume and Inquiry Resolution Time count the contact object's touches only, not IVR or Call first touches.</li>
+  <li>Claim Resolution Time (169.3 h on 9 Dec) is out of date after the 28 Dec merchant-timing fix.</li>
+  <li>WhatsApp and email channels are next on the roadmap.</li></ul></div></div>`;
+}
+function activityHTML(){
+  if(!S.calls.length) return `<div class="pane"><div class="empty">No activity yet. Ask a question in Chat.</div></div>`;
+  const tbl=rows=>{if(!rows||!rows.length) return ""; const cols=Object.keys(rows[0]); return `<table class="t"><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}</table>`;};
+  return `<div class="pane"><div class="banner">Newest first. Each entry shows the query or action behind an answer, with its inputs and outputs.</div>
+  ${S.calls.slice().reverse().map(c=>{const q=c.inputs.find(x=>x.name==="pql");
+   return `<details class="call"><summary><span>${ic("wrench",16)}</span><span class="lb">${esc(c.label)}</span><span class="tl2">${esc(c.tool)}</span><span class="tm2">${esc(c.time)}</span><span class="du">${esc(c.duration)}</span><span>${ic("chev",14)}</span></summary>
+   <div class="ab"><h5>Inputs</h5>${q?`<div class="kv" style="margin-bottom:6px"><span class="n">perspective</span><span>${esc(PERSP)}</span></div><pre>${esc(q.value)}</pre>`:`<div class="kv">${c.inputs.map(x=>`<span class="n">${esc(x.name)} · ${esc(x.type)}</span><span>${esc(x.value)}</span>`).join("")}</div>`}
+   <h5>Outputs</h5>${tbl(c.rows)}</div></details>`;}).join("")}</div>`;
+}
+function supHTML(){
+  const rows=B1_CLAIMS.map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(c.cust)}</td><td>Checking ${esc(c.acct)}</td><td class="n">${usd(c.amt)}</td><td>${esc(c.days)}</td></tr>`).join("");
+  return `<div class="pane"><div class="mail"><div class="hdr"><div><b>From:</b> Fraud CX Co-Pilot (Celonis) · on behalf of the ${esc(PERSONAS[S.persona].name)}</div><div><b>To:</b> ${esc(CFG.supervisor)}</div><div><b>Received:</b> ${esc(CFG.replayDate)}, ${esc(S.reqTime)} ET</div></div>
+  <h2>Approval requested: 3 Reg E provisional credits · ${usd(B1_TOTAL)}</h2>
+  <p>These debit-card claims are at business day 6 of 10 with no provisional credit. The Credit Posting Agent has pre-filled the adjustments in FIS; nothing is posted yet.</p>
+  <table class="t"><tr><th>Claim</th><th>Customer</th><th>Account</th><th class="n">Credit</th><th>Since "Not me"</th></tr>${rows}<tr class="tot"><td colspan="3">Total</td><td class="n">${usd(B1_TOTAL)}</td><td></td></tr></table>
+  <p><b>What happened:</b> the claims started in the IVR and moved to chat on the delayed-chat route. The handoff dropped the "Not me" notice date, so they never reached the credit-posting queue. The dates are restored and defect DEF-4471 is logged against the handoff.</p>
+  <p><b>Attached:</b> IVR transcripts · chat handoff records · FIS account history · draft customer notices</p>
+  ${S.posted?`<p class="ok">✓ You approved the batch. The credits posted in FIS at ${esc(S.postTime)} ET and the customer notices were sent.</p>`
+   :S.returned?`<p class="warn">You returned the batch. Nothing was posted.</p>`
+   :`<div class="acts"><button class="btn g" data-act="post">Approve and post in FIS</button><button class="btn" data-act="reject">Return to the team</button></div>`}
+  <div class="sys">The co-pilot never posts money itself: the ${esc(CFG.supervisor)} approves every credit.</div></div></div>`;
+}
+function renderMain(){
+  if(S.view==="sup"){
+    $("main").innerHTML=`<div class="mh"><div class="who"><div class="av c1">FS</div><div><div class="nm">${esc(CFG.supervisor)}</div><div class="sub">Approval requests</div></div></div><div class="tabs"><span class="tab on">Approval</span></div></div>${supHTML()}`;
+    return;
+  }
+  const tab=(k,l)=>`<button class="tab${S.tab===k?" on":""}" data-tab="${k}">${l}${k==="activity"&&S.calls.length?" ("+S.calls.length+")":""}</button>`;
+  let body="";
+  if(S.tab==="chat"){
+    const nxt=nextPrompt();
+    body=`<div class="scroll" id="scroll">${chatHTML()}</div>${suggHTML()}
+    <div class="comp"><span style="color:var(--fg3)">${ic("fmt",20)}</span><textarea id="msgin" placeholder="Ask about today's claims, channels, Reg E, AI, or tell me what to do…">${esc(S.draft!==undefined?S.draft:nxt)}</textarea><button class="send" id="sendbtn" aria-label="Send">${ic("send",22)}</button></div>
+    <div class="foot">Customer Service - Frauds · data refreshed ${esc(CFG.snapshot)} · actions run only after a person approves</div>`;
+  } else if(S.tab==="shared") body=sharedHTML(); else body=activityHTML();
+  $("main").innerHTML=`<div class="mh"><div class="who"><div class="av agent">CP<span class="dot"></span></div><div><div class="nm">Fraud CX Co-Pilot</div><div class="sub">Available · Celonis Process Intelligence · card-fraud customer service</div></div></div>
+  <div class="tabs">${tab("chat","Chat")}${tab("shared","Shared")}${tab("activity","Activity")}<span class="sep"></span><div class="ic">${ic("video",20)}${ic("phone",18)}${ic("more",20)}</div></div></div>${body}`;
+  document.querySelectorAll(".tab[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab; render(); if(S.tab==="chat") scrollEnd();});
+  if(S.tab==="chat"){
+    const ta=$("msgin");
+    ta.addEventListener("input",()=>{S.draft=ta.value;});
+    ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault(); doSend();}});
+    $("sendbtn").onclick=doSend;
+  }
+}
+function doSend(){if(S.busy) return; const ta=$("msgin"); const v=ta?ta.value:""; if(!v.trim()) return; S.draft=undefined; ta.value=""; send(v);}
+function render(){
+  const sc=$("scroll"); const atBottom=!sc||(sc.scrollHeight-sc.scrollTop-sc.clientHeight<80); const keep=sc?sc.scrollTop:0;
+  renderList(); renderMain();
+  const sc2=$("scroll"); if(sc2){ sc2.scrollTop=atBottom?sc2.scrollHeight:keep; }
+}
+
+/* delegated clicks: action buttons and chips */
+document.addEventListener("click",e=>{
+  const chip=e.target.closest("[data-chip]");
+  if(chip){S.draft=undefined; send(chip.dataset.chip); return;}
+  const b=e.target.closest("[data-act]"); if(!b||b.disabled) return;
+  const a=b.dataset.act;
+  if(a.startsWith("go:")){const k=a.slice(3); tick(1); push("user",esc(k==="b1"?"Approved: prepare the 3 provisional credits.":k==="b2"?"Approved: assign the rejected draft.":"Approved: update the repeat-contact customer.")); runExec(k); scrollEnd(); return;}
+  if(a.startsWith("card:")){const k=a.slice(5); S.pending=k; tick(1); push("user",esc(k==="b2"?"Assign the rejected draft.":"Update the repeat-contact customer.")); pushFn(()=>secCard(k),"Recommended action"); render(); scrollEnd(); return;}
+  if(a==="edit"){tick(1); push("user","Let me edit the customer notice first."); pushFn(editCard,"Draft notice ready to edit"); render(); scrollEnd(); return;}
+  if(a==="sendEdited"){const ed=$("noticeEd"); if(ed) S.draftNotice=ed.value; tick(1); push("user","Approved: prepare the 3 credits with my edited notice."); S.msgs=S.msgs.map(m=>m.fn===editCard?{role:"agent",html:`<div class="acard"><p class="sys">Edited notice saved; it goes out after the credits post.</p></div>`,time:m.time}:m); runExec("b1"); scrollEnd(); return;}
+  if(a==="cancelEdit"){S.msgs=S.msgs.map(m=>m.fn===editCard?{role:"agent",html:`<div class="acard"><p class="sys">Edit cancelled; nothing was changed.</p></div>`,time:m.time}:m); render(); return;}
+  if(a==="later"){tick(1); push("user","Not now."); agentSay(`<div class="acard"><p>Understood, nothing has been done. I'll remind you at ${fmtT(S.clock+15)} ET${CFG.cutoff-S.clock-15>0?", "+(CFG.cutoff-S.clock-15)+" minutes before the 16:00 ET posting batch "+TAG.A:""}.</p></div>`,"Reminder set"); S.pending=null; render(); scrollEnd(); return;}
+  if(a==="post"){S.posted=true; S.postTime=at(Math.max(S.clock,(S.reqMin||S.clock)+6)); toast("FIS core banking","3 provisional credits posted, "+usd(B1_TOTAL)+".","FI","c2");
+    flow("Post the provisional credits (supervisor approved)","fis_post_adjustment",[inp("batch","String","3 credits, "+usd(B1_TOTAL)),inp("approvedBy","String",CFG.supervisor)],B1_CLAIMS.map(c=>({claim:c.id,amount:usd(c.amt),status:"Posted",postedAt:S.postTime+" ET"})));
+    flow("Send the provisional-credit notices","send_customer_message",[inp("customers","List",B1_CLAIMS.map(c=>c.cust).join(", ")),inp("channel","String","Preferred channel")],[{sent:3}]);
+    push("agent",`<div class="acard"><p class="ok">✓ The ${esc(CFG.supervisor)} approved the batch. The 3 provisional credits (${usd(B1_TOTAL)}) posted in FIS at ${esc(S.postTime)} ET${S.clock<CFG.cutoff?", "+(CFG.cutoff-S.clock)+" minutes before the 16:00 ET batch":""}, and the customer notices went out.</p><p>Each claim now has "Provisional Credit Posted" and "Provisional Credit Notice Sent" events, and stays open until the merchant responds.</p></div>`,"3 credits posted at "+S.postTime,"Supervisor approval status");
+    render(); return;}
+  if(a==="reject"){S.returned=true; tick(1); push("agent",`<div class="acard"><p class="warn">The ${esc(CFG.supervisor)} returned the batch. Nothing was posted. The 3 claims are back with you, with the supervisor's note.</p></div>`,"Credit batch returned"); S.view="agent"; render(); scrollEnd(); return;}
+});
+
+/* ---------- start ---------- */
+renderChrome();
+pql("Reg E clock check on open debit claims",`FILTER "account"."RegulationClock" = 'Reg E (debit)'\n  AND "fraud_claim"."Status" = 'Open'\n  AND PROCESS EQUALS 'Customer Replied ''Not Me''' TO NOT 'Provisional Credit Posted';\nTABLE("fraud_claim"."ClaimId", "fraud_claim"."RiskTier", "card_transaction"."Amount")`,B1_CLAIMS.map(c=>({claim:c.id,riskTier:c.tier,amount:usd(c.amt)})));
+S.calls.push({label:"Alert the user in Teams",tool:"send_teams_message",duration:"0.51s",time:fmtT(S.clock),inputs:[inp("to","String",PERSONAS[S.persona].name),inp("message","String","Reg E clock: 3 debit claims without provisional credit")],rows:[{status:"Delivered"}]});
+push("agent",alertCard(),"⚠ Reg E clock: 3 claims without provisional credit",SCRIPT[0]);
+render();
+setTimeout(()=>toast("Fraud CX Co-Pilot","⚠ Reg E clock: 3 debit-card claims have no provisional credit after 6 business days ("+usd(B1_TOTAL)+").","CP"),700);
+window.__S=S; window.__send=send;
+})();
+</script>
+</body>
+</html>
